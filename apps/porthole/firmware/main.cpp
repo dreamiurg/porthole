@@ -674,6 +674,7 @@ static void resetCommand() {
   if (!arg.equals("ESET")) { Serial.println("[porthole] usage: RESET (erases every profile and every save)"); return; }
   if (board::nvsInit()) { Serial.println("[porthole] nvs did not open at boot (see S): nothing erased"); return; }
   board::eraseNamespace(shell::NS);
+  board::eraseNamespace(shell::TEACH_MORE);
   board::eraseNamespace(shell::TEACH_NS);   // the how-to rows (shell/teach.h)
   board::eraseNamespace(shell::LOG_NS);   // play time per player (shell/profiles.h)
   for (App* a : APPS) { board::eraseNamespace(a->store()); if (a->sideStore()) board::eraseNamespace(a->sideStore()); }

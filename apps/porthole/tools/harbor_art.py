@@ -114,6 +114,7 @@ def games():
     states = Image.open(ROOT.parent / "games/fifty/art/launcher.png").convert("RGB")
     icons[23] = Image.new("RGB", (380, 380), states.getpixel((0, 0)))  # from sea to sea, so the whole country shows
     icons[23].paste(states, (0, 60))
+    icons[25] = Image.open(ROOT.parent / "games/goldwake/art/launcher.png").convert("RGB")
     icons[24] = Image.open(ROOT.parent / "games/lemon-lane/art/launcher.png").convert("RGB")
     return [line for k in range(1, len(icons) + 1) for line in badge(icons[k], 42)]
 

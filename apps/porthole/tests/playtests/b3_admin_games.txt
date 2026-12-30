@@ -96,6 +96,10 @@ expect games_off=8322243
 tap 80 63
 wait 450
 expect games_off=16710851
+# Goldwake takes id 25.
+tap 80 86
+wait 450
+expect games_off=33488067
 tap 80 12
 wait 450
 expect-screen sys_info
@@ -112,7 +116,7 @@ ui-check launcher_six_on
 snap ag5_home_six
 reboot
 wait 600
-expect games_off=16710851
+expect games_off=33488067
 down 80 16
 wait 5000
 up
@@ -136,10 +140,10 @@ tap 119 130
 wait 450
 tap 80 40
 wait 450
-expect games_off=16711167
+expect games_off=33488383
 tap 80 63
 wait 100
-expect games_off=16711167
+expect games_off=33488383
 snap ag6_last_stays_on
 wait 1500
 tap 80 12

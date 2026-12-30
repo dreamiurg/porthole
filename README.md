@@ -36,6 +36,8 @@ Click a picture to play that game in your browser. Dawn needs two boards, so its
 | <a href="https://porthole.games/?game=caledo"><img src="docs/games/kaleidoscope.png" width="150" alt="Caledo"></a><br>**Caledo**<br>tilt glowing glass into a new picture every time | <a href="https://porthole.games/?game=windup"><img src="docs/games/windup.png" width="150" alt="Windup"></a><br>**Windup**<br>program a clockwork robot with tiles on the rim | <a href="https://porthole.games/?game=whereabouts"><img src="docs/games/whereabouts.png" width="150" alt="Whereabouts"></a><br>**Whereabouts**<br>find places on a globe, collect true facts | <img src="docs/games/dawn.png" width="150" alt="Dawn"><br>**Dawn**<br>explore a valley together on two Portholes |
 | <a href="https://porthole.games/?game=fifty"><img src="docs/games/fifty.png" width="150" alt="Fifty"></a><br>**Fifty**<br>find the US states, drive from one to the next | <a href="https://porthole.games/?game=island"><img src="docs/games/island.png" width="150" alt="The Wrong Island"></a><br>**The Wrong Island**<br>follow clues through Portugal and Iceland, or just explore (needs a microSD card) |
 
+In [**Goldwake**](apps/porthole/docs/goldwake/design.md), steer a pirate ship, follow clues and lead a fleet.
+
 There is also [**Lemon Lane**](https://porthole.games/?game=lemon-lane): run a lemonade cart, mix berry drinks and set the price for each guest.
 
 More about each game: [apps/porthole/README.md](apps/porthole/README.md).

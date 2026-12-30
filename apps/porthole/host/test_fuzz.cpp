@@ -224,6 +224,7 @@ Bytes fromHeader(const char* ns) {
   if (!strcmp(ns, fc::STORE)) return sealed(fc::Save{}, fc::seal);
   if (!strcmp(ns, "radar")) return sealed(radar::Save{}, radar::seal);
   if (!strcmp(ns, "racing")) return sealed(racing::Save{}, racing::seal);
+  if (!strcmp(ns, goldwake::STORE)) return sealed(goldwake::Voyage{}, goldwake::seal);
   if (!strcmp(ns, lemon::STORE)) {   // a settled receipt with berries and a paid sign
     lemon::Save s{.cash = 6, .gear = lemon::Gear::Press, .berries = 2, .special = 1, .step = lemon::Step::Sign};
     s.daily.active = 0;

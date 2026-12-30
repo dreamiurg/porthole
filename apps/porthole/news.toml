@@ -332,3 +332,9 @@ game = "lemon-lane"
 size = "big"
 spot = "replay"
 text = "Beat your score!"
+
+[[news]]
+date = "2026-12-29"
+game = "goldwake"
+size = "game"
+text = "Sail for gold!"

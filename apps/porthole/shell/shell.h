@@ -16,8 +16,8 @@
 #include "ticks.h"
 #include "ui.h"
 
-constexpr int MAX_APPS = 24;
-constexpr int MAX_STORES = MAX_APPS * 2;   // every game's save namespace and its side store (App::sideStore)
+constexpr int MAX_APPS = 25;
+constexpr int MAX_STORES = MAX_APPS * 2 + 2;   // saves, side stores and two blocks of how-to rows
 
 namespace shell {
 // The system menu's text entry (a wifi password): any printable ASCII, up to TEXT_MAX bytes. Keys 0..TK_CHARS-1 type

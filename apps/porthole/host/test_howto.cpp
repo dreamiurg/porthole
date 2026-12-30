@@ -146,38 +146,44 @@ static void teachRule() {
   MemStore st;
   shell::KidTeach t;
   const uint32_t DAY = 86400, today = 1798000000;   // 2026-12-24, a set clock
-  t.open(st, 0, "racing", today, false);
+  t.open(st, 0, {"racing", 10}, today, false);
   CHECK(t.due());   // never played
-  t.open(st, 0, "racing", today, false);
+  t.open(st, 0, {"racing", 10}, today, false);
   CHECK(t.due());   // opened, never finished a round
   t.done();
   CHECK(!t.due());
   const int w = st.writes;
   t.done();
   CHECK(st.writes == w);   // later rounds write nothing
-  t.open(st, 0, "racing", today + DAY, false);
+  t.open(st, 0, {"racing", 10}, today + DAY, false);
   CHECK(!t.due());
-  t.open(st, 1, "racing", today + DAY, false);
+  t.open(st, 1, {"racing", 10}, today + DAY, false);
   CHECK(t.due());   // another kid
-  t.open(st, 0, "tiltfc", today + DAY, false);
+  t.open(st, 0, {"tiltfc", 4}, today + DAY, false);
   CHECK(t.due());   // another game
-  t.open(st, 0, "racing", today + 14 * DAY, false);
+  t.open(st, 0, {"racing", 10}, today + 14 * DAY, false);
   CHECK(!t.due());  // 13 days away
-  t.open(st, 0, "racing", today + 28 * DAY, false);
+  t.open(st, 0, {"racing", 10}, today + 28 * DAY, false);
   CHECK(t.due());   // two weeks away: taught again
-  t.open(st, 0, "racing", today + 28 * DAY, false);
+  t.open(st, 0, {"racing", 10}, today + 28 * DAY, false);
   CHECK(t.due());   // until a round is finished
   t.done();
-  t.open(st, 0, "racing", today + 29 * DAY, false);
+  t.open(st, 0, {"racing", 10}, today + 29 * DAY, false);
   CHECK(!t.due());
-  t.open(st, 0, "racing", 1000, false);   // a clock never set says nothing about time away
+  t.open(st, 0, {"racing", 10}, 1000, false);   // a clock never set says nothing about time away
   CHECK(!t.due());
   const int w2 = st.writes;
-  t.open(st, 2, "racing", today, true);   // demo: every visitor is new, nothing written
+  t.open(st, 2, {"racing", 10}, today, true);   // demo: every visitor is new, nothing written
   t.done();
   CHECK(t.due() == false && st.writes == w2);
-  t.open(st, 2, "racing", today, true);
+  t.open(st, 2, {"racing", 10}, today, true);
   CHECK(t.due());
+  const auto first = st.m.at("howto/s0");
+  t.open(st, 0, {"goldwake", 25}, today, false);
+  CHECK(t.due());
+  t.done();
+  t.open(st, 0, {"goldwake", 25}, today + DAY, false);
+  CHECK(!t.due() && st.m.at("howto/s0") == first);
   CHECK(shell::teachTag("racing") != 0 && !(shell::teachTag("racing") & shell::TeachSave::DONE));
 }
 
