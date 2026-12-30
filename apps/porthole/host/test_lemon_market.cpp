@@ -64,7 +64,7 @@ void checkShift(const Stand& s) {
   CHECK(plain.offer == (s.gear != Gear::None && plain.room > 0 && plain.end >= 2));
   CHECK(plain.fee == 0 && plain.added == 0);
   CHECK(sign.fee == (plain.offer ? 2 : 0));
-  const int willing = (c.visitors[0] >= s.price) + (c.visitors[1] >= s.price);
+  const int willing = (c.signGuests[0] >= s.price) + (c.signGuests[1] >= s.price);
   CHECK(sign.added == (plain.offer ? std::min(plain.room, willing) : 0));
   CHECK(sign.count == plain.count + sign.added);
   CHECK(sign.count <= c.capacity && sign.used == plain.used && sign.more == plain.more);

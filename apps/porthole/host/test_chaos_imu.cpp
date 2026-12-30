@@ -82,15 +82,15 @@ bool skewed(Grav n, Grav clean, uint32_t ms) {
   return off >= 5;
 }
 // Rally's ring page: the upright-only how-to card, fed as Rally feeds it.
-struct RallyRing {
+struct RacingRing {
   howto::Card card;
-  RallyRing() { card.begin(howto::WHEEL, false, true); }
+  RacingRing() { card.begin(howto::WHEEL, false, true); }
   void add(Grav g, uint32_t ms) { card.step(g, ms, false); }
   bool get(Grav* n) const { if (!card.go()) return false; *n = card.neutral(); return true; }
 };
 // Shaken hard or lying flat is no grip: a wheel's calibration never settles on it (a frozen reading can lie).
 void noGrip(Run& r, Grav g, chaos::Sensor& s) {
-  RallyRing shaken, flat;
+  RacingRing shaken, flat;
   chaos::Sensor s2 = r.sensor(9);
   for (uint32_t ms = 3000; ms < 5000; ms += FRAME) {
     const int k = (int)r.rng.range(500, 2500);
@@ -106,7 +106,7 @@ void noGrip(Run& r, Grav g, chaos::Sensor& s) {
 void calibrate(Run& r) {
   const Grav g = uprightGrip(r.rng);
   chaos::Sensor s = r.sensor(1);
-  RallyRing wheel;
+  RacingRing wheel;
   starfighter::controls::Calibration fighter;
   tilt::Steady steady;
   bool wheelOk = false, fighterOk = false, steadyOk = false;

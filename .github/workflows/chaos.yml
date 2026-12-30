@@ -5,7 +5,7 @@ name: Chaos
 # --touch-sweep, then every playtest through them), many more seeds than the fast sets every PR already runs in
 # `make test`. Each run takes a new window of seeds, so the sweep keeps finding new rooms; every failing seed is
 # printed with the command that replays it on any computer:
-#   make -C apps/porthole build/host/test_chaos_rally && apps/porthole/build/host/test_chaos_rally --seed N --profile ROOM
+#   make -C apps/porthole build/host/test_chaos_racing && apps/porthole/build/host/test_chaos_racing --seed N --profile ROOM
 #   make -C apps/porthole snap && cd apps/porthole && build/host/snap --touch-sweep --seed N --profile ROOM
 # (test_chaos_party, test_chaos_tangle, test_chaos_dawn, test_chaos_imu, test_chaos_power, test_chaos_time and test_chaos_sleep the same). A red run is a finding for the owners, not a flake: the same seed
 # fails the same way every time.

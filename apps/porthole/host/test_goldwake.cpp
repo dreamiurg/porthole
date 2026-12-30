@@ -80,7 +80,7 @@ static void duel() {
 static void battle() {
   Voyage v;
   v.turtle = 1;
-  Clash c(v, Plum);
+  Battle c(v, Plum);
   assert(c.foes[0].hull == 1 && c.ours[1].hull == 4);
   assert(!c.move(v, 0) && c.ours[0].hull == 3);  // Removing the gunner stops its shot.
   assert(!c.move(v, -1) && c.power == 2);
@@ -89,7 +89,7 @@ static void battle() {
   assert(c.move(v, 1) == 8 && !c.move(v, 1));
   assert(v.flags == 2 && reload(v).coins == 8 && !v.visible(Plum));
   assert(v.buy(Spark));
-  Clash hard(v, Shadow);
+  Battle hard(v, Shadow);
   assert(!hard.move(v, -1) && hard.power == 3);
   assert(!hard.move(v, 1) && hard.ours[1].hull == 4);
   assert(hard.incoming == 2 && hard.mark == 2);
@@ -98,11 +98,11 @@ static void battle() {
 static void retreat() {
   Voyage v;
   v.spark = 1;
-  Clash c(v, Shadow);
+  Battle c(v, Shadow);
   assert(!c.move(v, 1) && !c.move(v, 1) && !c.move(v, 1));
   assert(c.move(v, 0) == -1);
   assert(!v.coins && !v.flags && v.visible(Shadow));
-  Clash again(v, Shadow);
+  Battle again(v, Shadow);
   assert(again.ours[0].hull == 3 && again.ours[1].hull == 2);
 }
 

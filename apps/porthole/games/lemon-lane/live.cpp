@@ -24,7 +24,7 @@ void bringCart(Live& l, const Daily& d) {
     // V2 kept the final sale, not a whole day of receipts.
     l.opening = d.last.cash;
     l.income = d.cash - d.last.cash;
-    l.index = visitors(l.day,l.seed,l.event);
+    l.index = guests(l.day,l.seed,l.event);
     l.step = Stop::Closed;
   } else if (d.day == 1) {
     l.index = 5 - d.lemons;

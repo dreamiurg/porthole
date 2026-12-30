@@ -114,7 +114,7 @@ inline bool validStock(const Live& l) {
 }
 inline bool validReply(const Live& l) {
   if (!l.index || l.sold > 1 || l.lastMix > 3 || l.lastCost > 3) return false;
-  return l.sold == (l.price <= willingToPay(customer(l,l.index-1),l.lastMix));
+  return l.sold == (l.price <= willingToPay(guest(l,l.index-1),l.lastMix));
 }
 inline bool validLiveStop(const Live& l) {
   switch (l.step) {

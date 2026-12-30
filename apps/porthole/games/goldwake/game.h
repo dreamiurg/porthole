@@ -77,7 +77,7 @@ class Game final : public App {
   bool trading_ = false, dirty_ = false, urgent_ = false, exit_ = false;
   uint32_t ms_ = 0, since_ = 0, fired_ = 0;
   Duel duel_;
-  Clash clash_, before_;
+  Battle battle_, before_;
   int shot_ = 0;
   bool effect_ = false, hit_ = false;
   ui::FreshGate gate_;

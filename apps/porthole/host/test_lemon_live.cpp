@@ -98,7 +98,7 @@ void oldScores() {
     data[88] = day;
     data[90] = uint8_t(outing(day,0xb52cb38f));
     data[91] = uint8_t(Stop::Poster);
-    memset(data+103,0,13);  // No customers or purchases yet
+    memset(data+103,0,13);  // No guests or purchases yet
     os::save::seal(data,sizeof data,MAGIC,3);
     assert(load(s,data,sizeof data));
     assert(!s.records.day && s.records.firstFive == (day == 6 ? 33 : -1));

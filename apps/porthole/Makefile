@@ -97,7 +97,7 @@ test_chaos_tangle_SRC := $(test_tangle_SRC)
 test_racing_SRC := $(OS_SRC) $(wildcard games/racing/*.cpp)
 test_racing_rules_SRC := games/racing/race.cpp games/racing/track.cpp
 test_racing_together_SRC := $(OS_SRC) $(wildcard games/racing/*.cpp)
-test_chaos_rally_SRC := $(OS_SRC) $(wildcard games/racing/*.cpp)
+test_chaos_racing_SRC := $(OS_SRC) $(wildcard games/racing/*.cpp)
 test_kingdom_SRC := games/living-kingdom/engine.cpp games/living-kingdom/content.cpp
 test_tiltfc_SRC := $(OS_SRC) $(wildcard games/tilt-fc/*.cpp)
 test_sand_jar_SRC := $(OS_SRC) $(wildcard games/sand-jar/*.cpp)
@@ -111,7 +111,7 @@ test_whereabouts_play_SRC := $(test_whereabouts_SRC)
 test_fifty_SRC := games/fifty/rules.cpp
 test_fifty_play_SRC := $(OS_SRC) $(wildcard games/fifty/*.cpp)
 test_lemon_market_SRC :=
-test_lemon_visitors_SRC :=
+test_lemon_guests_SRC :=
 test_lemon_live_SRC :=
 test_goldwake_SRC := games/goldwake/voyage.cpp
 test_lemon_SRC :=
@@ -234,7 +234,7 @@ run-test_chaos_time: $(BUILD)/test_chaos_time
 	$< --seed 48182 --profile firstboot --strict
 # Rally's fast set, then a board that woke after a race without it had begun and once waited on the grip page for
 # good. test_racing_together's wokeToRaceWithoutMe holds the rule.
-run-test_chaos_rally: $(BUILD)/test_chaos_rally
+run-test_chaos_racing: $(BUILD)/test_chaos_racing
 	$<
 	$< --seed 16089638 --profile laggy
 # Tangle's fast set, then rooms where a split once ended the match differently on one board (a guest alone for a burst
@@ -270,7 +270,7 @@ test-asan: $(ASAN_TESTS:%=asan-run-%)
 #   make chaos POWER_SEEDS=1-2000       test_chaos_power: a seed plays a device's whole life, ~10 air seeds' time
 #   make chaos TIME_SEEDS=1-600         test_chaos_time (kids playing through clock jumps, zones, the uptime wrap) is
 #                                       ~0.5 s a seed
-#   build/host/test_chaos_rally --seed N --profile venue          replay one; CHAOS_TRACE=1 prints the room's end state
+#   build/host/test_chaos_racing --seed N --profile venue          replay one; CHAOS_TRACE=1 prints the room's end state
 #   make chaos SEEDS=1-20000 IMU_SEEDS=1-2000   test_chaos_imu (the tilt games on a bad motion sensor) is ~40 ms a seed
 #   make chaos TOUCH_SEEDS=1-5000       the touch sweep, ~40 ms a seed; replay: build/host/snap --touch-sweep --seed N
 #                                       --profile ghosts (CHAOS_TRACE=1: its scene, the way out)
@@ -279,7 +279,7 @@ test-asan: $(ASAN_TESTS:%=asan-run-%)
 # coverage-guided half, below. test_chaos_sleep (sleep, wake and brown-out; host/test_chaos_sleep.cpp) sweeps SEEDS too.
 # Each sweep is a target of its own, the long ones first. CI adds -k -O, so one that fails or runs long hides none of the
 # others and each prints whole as it ends, and CHAOS_LIMIT="timeout --verbose 30m", which stops one that hangs.
-CHAOS := test_chaos_power test_chaos_tangle test_chaos_time touch test_chaos_rally test_chaos_dawn test_chaos_party test_chaos_sleep test_chaos_imu test_fuzz test_marble_bot
+CHAOS := test_chaos_power test_chaos_tangle test_chaos_time touch test_chaos_racing test_chaos_dawn test_chaos_party test_chaos_sleep test_chaos_imu test_fuzz test_marble_bot
 SEEDS ?= 1-2000
 POWER_SEEDS ?= 1-200
 TIME_SEEDS ?= 1-200

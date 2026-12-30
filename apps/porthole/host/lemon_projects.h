@@ -37,8 +37,8 @@ void morningSign() {
   v.at("lemon_event");
   v.store(0);
   assert(l.cash == 26 && l.sign == 1);
-  assert(remaining(l) == visitors(l.day,l.seed,l.event) + 2);
-  assert(customer(l,0).order == 1 && customer(l,1).order == 1);
+  assert(remaining(l) == guests(l.day,l.seed,l.event) + 2);
+  assert(guest(l,0).order == 1 && guest(l,1).order == 1);
   startMorning(l);
   assert(l.projects == yard::SIGN && !l.sign && !l.invested && l.cash == 26);
 }

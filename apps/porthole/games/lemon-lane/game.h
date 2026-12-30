@@ -106,7 +106,7 @@ class Game final : public App {
   void drawDay();
   void drawLine();
   void drawCartBill();
-  void drawVisitors(const Quote& q);
+  void drawGuests(const Quote& q);
   void drawServing(const Quote& q);
   void drawTaste(const Quote& q);
   void stepper(int y);

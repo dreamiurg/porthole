@@ -108,7 +108,7 @@ void rebuildGames() {
   fresh(g_invisible); fresh(g_rimshot); fresh(g_tangle); fresh(g_windup); fresh(g_kaleido); fresh(g_dawn);
   fresh(g_island); fresh(g_whereabouts); fresh(g_fifty); fresh(g_lemon); fresh(g_spools); fresh(g_goldwake);
 }
-constexpr int PETS = 0, BISCUIT = 2, RALLY = 10, CARDS = 12;   // their places in APPS (and on the launcher)
+constexpr int PETS = 0, BISCUIT = 2, RACING = 10, CARDS = 12;   // their places in APPS (and on the launcher)
 // The games on this board: all but the last, Spools, an add-on listed only where an NFC reader answered at boot.
 constexpr int GAMES = N_APPS - 1;
 static_assert(APP_IDS[GAMES] == 17, "Spools is last in APPS");
@@ -475,7 +475,7 @@ Input kidInput(Board& b, Kid& k) {
   return anyButton(b, false);   // news, the light screen, anything else: whatever it offers
 }
 int pickGame(Board& b) {
-  static const int FAVORITES[] = {PETS, BISCUIT, CARDS, RALLY};
+  static const int FAVORITES[] = {PETS, BISCUIT, CARDS, RACING};
   if (b.rng.pct(80)) return FAVORITES[b.rng.below(4)];
   return (int)b.rng.below(GAMES);
 }
@@ -526,7 +526,7 @@ void timesCards(Board& b, int id) {
 }
 // Rally's pay on this kid's real book (a copy) at the visit's end: a board day pays at most SOLO_RACES, and a day that
 // differs from the last one pays its first finish.
-void rallyStars(Board& b, Days& d, int id) {
+void racingStars(Board& b, Days& d, int id) {
   shell::Profiles p; shell::loadAll(b.store, p);
   if (const auto* blob = b.store.blob("racing", id)) { racing::Save s; assert(racing::loadBlob(blob->data(), blob->size(), s)); }
   skills::Book book = p.rec[id].book; uint32_t wallet = p.rec[id].stars;
@@ -616,7 +616,7 @@ void visit(Board& b, std::vector<Days>& days) {
   biscuitDays(b, days[k.id], k.id, seen);
   seen.clear();
   if (secs[CARDS] > 0) timesCards(b, k.id);
-  rallyStars(b, days[k.id], k.id);
+  racingStars(b, days[k.id], k.id);
   savesLoad(b);
 }
 // Where a seed starts: some date in 2026-2031, in some zone, often a day before its clocks change.

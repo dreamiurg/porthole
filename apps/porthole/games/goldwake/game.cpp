@@ -122,9 +122,9 @@ Keys Game::keys() const {
 }
 Keys Game::battleKeys() const {
   Keys out{};
-  if (!clash_.charged) out[0] = BOTTOM;
+  if (!battle_.charged) out[0] = BOTTOM;
   for (int i = 0; i < 3; ++i)
-    if (clash_.foes[i].hull) out[i+1] = key((clash_.foes[2].pic ? 40 : 60) + i*40,59,34,30);
+    if (battle_.foes[i].hull) out[i+1] = key((battle_.foes[2].pic ? 40 : 60) + i*40,59,34,30);
   return out;
 }
 void Game::update(uint32_t, uint32_t ms, const Input& raw) {
@@ -215,7 +215,7 @@ void Game::choose(int i) {
     case Page::Clue: case Page::Log: case Page::Chart: browse(i); break;
     case Page::Treasure: reward(v_.visit(Chest)); break;
     case Page::Rival: case Page::Retreat:
-      if (escorted() && !i) { clash_ = Clash(v_,place_); show(Page::Battle); }
+      if (escorted() && !i) { battle_ = Battle(v_,place_); show(Page::Battle); }
       else { duel_ = Duel(place_); show(Page::Aim); }
       break;
     case Page::Prize: back(); break;
@@ -235,9 +235,9 @@ void Game::shoot(int keyIndex) {
     shot_ = rivalX();
     pay_ = hit_ ? duel_.hit(v_) : 0;
   } else {
-    before_ = clash_;
+    before_ = battle_;
     shot_ = keyIndex-1;
-    pay_ = clash_.move(v_,shot_);
+    pay_ = battle_.move(v_,shot_);
   }
   if (!pay_) return;
   int flags = place_-Plum+2;
