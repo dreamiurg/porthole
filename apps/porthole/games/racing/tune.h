@@ -71,7 +71,7 @@ constexpr uint32_t KIT_BOOST_MS[] = {1500, 1500 + uint32_t(300 * KIT_SCALE + 0.5
 // (below). The rung is the level plus the track's LEVEL_SHIFT; a rung at or below 0 gives nothing. Ordered by a
 // simulated sweep so win rates fall with level, roughly (neighbours differ by at most 25 points but at two cliffs of
 // 42-45: where the slow-down starts, -1 to 0, since even 0.35% off the pace-setter's top hands a competent driver the
-// race, and rung 7, the pace-setter's first charge: `neighbourLevels`): raising rival pace first made races easier (less
+// race, and rung 7, the pace-setter's first charge: `neighborLevels`): raising rival pace first made races easier (less
 // traffic to hit). No rival's dry-road top exceeds the kid's, and the slower two stay below 1.0: rival 2 level with
 // the pace-setter forms a two-abreast wall.
 constexpr uint8_t LADDER_CHARGE[] = {1, 2, 1, 2, 1, 2, 3, 3, 3};   // the rival given a charge at levels 1..9

@@ -34,8 +34,8 @@ Everything is under `apps/porthole/`. `platform/` is the build base below it.
   the time when two games were firmware of their own.
 - **Arduino and board library headers stay in `firmware/`**, or the simulator could not build the rest.
 
-`apps/porthole/tools/names.py`, also in `make lint`, holds **one word for each thing**. When a second word turns up in a
-name, rename it and add the pair to `WORDS` there.
+`tools/names.py`, a pre-commit hook and part of CI's static checks, holds **one word for each thing** in the whole
+repository. When a second word turns up in a name, rename it and add the pair to `WORDS` there.
 
 `make complexity` limits the size of a function.
 

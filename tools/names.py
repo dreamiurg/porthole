@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One thing has one name (docs/architecture.md at the repo root): fails on a file, type, function or variable that uses
+"""One thing has one name (docs/architecture.md): fails on a file, type, function or variable that uses
 a word this code calls something else. Comments and texts are not names, so they are not checked.
 
   python3 tools/names.py             check every source file
@@ -13,14 +13,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]
+REPO = Path(__file__).resolve().parents[1]
 # American, as most of the code always was.
 SPELLING = {"colour": "color", "grey": "gray", "centre": "center", "centred": "centered", "neighbour": "neighbor", "favourite": "favorite"}
 # Where the rule holds (a path from the repository's root, "" for all of it), and {the other word: the one we use}.
 WORDS = (("", SPELLING),)
 SOURCES = {".h", ".cpp", ".inc", ".py", ".js", ".mjs"}
 SKIP = re.compile(r"/(docs|vendor|generated)/")  # old playtest scripts, others' code, tools' output
-QUOTED = r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\''
+QUOTED = r'"(?:\\.|[^"\\\n])*"|(?<!\d)\'(?:\\.|[^\'\\\n])*\''
 C_TEXT = re.compile(QUOTED + r"|`(?:\\.|[^`\\])*`|//[^\n]*|/\*.*?\*/", re.S)
 PY_TEXT = re.compile(r'""".*?"""|' + QUOTED + r"|#[^\n]*", re.S)
 
@@ -41,6 +41,7 @@ def strays(path, text):
 def selftest():
     text = '// the grey one\nint greyRow = 0;  /* centre */\nputs("colour");\nconst int GREYS[2] = {}, greyhound = 1;\n'
     assert [s.split()[1] for s in strays("apps/a.cpp", text)] == ["GREYS", "greyRow"]
+    assert [s.split()[1] for s in strays("a.cpp", "wait(10'000); int greyRow = 1; char c = 'x';")] == ["greyRow"]  # 10'000 opens no quote
     assert strays("tools/a.py", '"""A colour."""\nx = "it\'s grey"  # centre\n') == []
     assert strays("apps/grey_row.txt", "") == ["apps/grey_row.txt says grey; the word here is gray"]
     print("names: self-test passed")

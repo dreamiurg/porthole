@@ -113,6 +113,19 @@ repos:
         pass_filenames: false
         always_run: true  # a file moved anywhere can break a guide
 
+      - id: names
+        name: one word for each thing in code names
+        entry: python3 -W error tools/names.py
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: names-self-test
+        name: names self-test
+        entry: python3 -W error tools/names.py --selftest
+        language: system
+        pass_filenames: false
+        files: ^tools/names\.py$
+
       - id: content
         name: content players read (AGENTS.md rule 9)
         entry: python3 -W error tools/check_content.py
