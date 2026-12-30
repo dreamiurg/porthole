@@ -1,6 +1,6 @@
 // The parrot's language pack: every word, dog command and line the parrot says, with its English meaning. Another
 // language is another pack of the same shape (content only). A word's place in WORDS is its index in the parrot's save
-// (parrot::Save::hits/lastDay), so the list is append-only: never reorder or remove a word.
+// (read by parrot.h's hits() and lastDay()), so the list is append-only: never reorder or remove a word.
 //
 // Ukrainian, standard: nouns in the nominative, commands in the form people say to a dog, and every
 // line written whole by hand (nothing is built by grammar rules). The bubble draws them with the 8x8 font's Ukrainian
@@ -38,6 +38,7 @@ inline constexpr Word WORDS[] = {
 };
 constexpr int NUM_WORDS = (int)(sizeof WORDS / sizeof WORDS[0]);
 static_assert(NUM_WORDS <= MAX_WORDS, "the parrot's save keeps MAX_WORDS words");
+static_assert(NUM_WORDS <= 127, "word ids are int8_t here, in pickRound and in game.h");
 
 // Word ids the game names things by.
 enum : int8_t {
