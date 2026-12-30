@@ -116,6 +116,7 @@ void Game::toast(const char* s, uint32_t ms) { strncpy(toast_, s, sizeof toast_ 
 
 Tint Game::tint() const {
   if (save_.asleep && screen_ == SC_HOME) return TINT_NIGHT;
+  if (screen_ == SC_PARROT_FIND) return TINT_DAY;   // a colour word needs its true colour, whatever the hour
   return daylight_ ? TINT_DAY : clockTint(now_);
 }
 // The window and Paw Street show stars and the moon from 20:00 to 6:00, unless the kid picked a daylight brightness.
