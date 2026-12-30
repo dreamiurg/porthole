@@ -1416,18 +1416,18 @@ DrkkkkkkkkrD
 ..DDDDDDDD..
 """,
     "WORD_LEG": """
-DDDDDDD.....
-DBBBtttDD...
-DBBBttttWD..
-DBBBttttWD..
-DDDDDDttWD..
-.....DttWD..
-.....DttWD..
-.....DttWD..
-.....DttWD..
-.....DwwwD..
-.....DrrrrDD
-.....DDDDDDD
+BBBDDDD.....
+BBBttttDD...
+BBBttttttD..
+BBBttttttD..
+BBBttttttD..
+DDDDDttttD..
+....DtttD...
+....DtttD...
+....DtttD...
+....DttttDDD
+....Dttttttt
+....DDDDDDDD
 """,
     "WORD_TAIL": """
 ......DDDD..
