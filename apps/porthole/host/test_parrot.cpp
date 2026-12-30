@@ -98,6 +98,18 @@ static void rounds() {
   CHECK(fresh >= 1 && fresh <= 3);   // five due first, then new ones; never more than three new
 }
 
+// A kid who knows all of the first 48 words: Find it brings new ones, and they are learned like any other.
+static void pastTheFirstPack() {
+  Save p{}; CHECK(load(PARROT_SAVE_V1, sizeof PARROT_SAVE_V1, p));
+  for (int w = 0; w < V1_WORDS; w++) { hits(p, w) = LEARN_DAYS; lastDay(p, w) = (uint16_t)os::dayOf(DAY0); }
+  int8_t out[ROUND]; pickRound(p, (uint16_t)os::dayOf(DAY0), 5, out, ROUND);
+  for (int i = 0; i < 3; i++) CHECK(out[i] >= V1_WORDS && out[i] < NUM_WORDS);
+  for (int d = 0; d < LEARN_DAYS; d++) for (int w : {W_HAT, W_FOX, W_RABBIT}) CHECK(right(p, w, DAY0 + (uint32_t)d * 86400) == (d == LEARN_DAYS - 1));
+  CHECK(learnedCount(p) == V1_WORDS + 3 && lineKnown(p, NUM_LINES - 1) && giveSeed(p, NUM_LINES - 1, 20500));
+  seal(p); Save q{};
+  CHECK(load(&p, sizeof p, q) && learnedCount(q) == V1_WORDS + 3 && q.seeded >> (NUM_LINES - 1) & 1);
+}
+
 static void linesAndSeeds() {
   Save p{}; eggCame(p, DAY0); hatch(p);
   CHECK(pickLine(p, 5) == -1);   // nothing learned: no line
@@ -150,7 +162,7 @@ static void clockNeverSet() {   // day 0 is kept as day 1: one day, not a new on
 
 int main() {
   clockNeverSet();
-  saveRoundTrip(); fromVersion1(); version2AtTheOldSize(); learning(); spacing(); rounds(); linesAndSeeds(); content();
+  saveRoundTrip(); fromVersion1(); version2AtTheOldSize(); learning(); spacing(); rounds(); pastTheFirstPack(); linesAndSeeds(); content();
   printf("test_parrot: %d checks passed\n", checks);
   return 0;
 }

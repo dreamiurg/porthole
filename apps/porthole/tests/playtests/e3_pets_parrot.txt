@@ -153,6 +153,17 @@ wait 300
 tap 116 133
 wait 300
 snap 15_words_commands
+# back past the first page: the last words of the pack
+tap 44 133
+wait 300
+tap 44 133
+wait 300
+tap 44 133
+wait 300
+tap 44 133
+wait 300
+ui-check parrot-words-last
+snap 15b_words_last
 tap 80 12
 wait 450
 tap 80 12
