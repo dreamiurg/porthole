@@ -11,10 +11,13 @@ namespace font {
 // In a glyph's bitmapIndex: its rows are runs (tools/fontpack.py). Each nibble is a pixel's coverage; after a 0 or a 15
 // comes the run's length less one, or 15 for the rest of the row. A run never leaves its row.
 constexpr uint32_t PACKED = 1u << 31;
+// A bitmap can also be one zlib stream (tools/fontpack.py: deflated). Glyph 0 then holds its unpacked size in
+// bitmapIndex and its packed size in advW; both are 0 for a plain bitmap. Its first use in a visit unpacks it, and it
+// stays on the heap (PSRAM on the board) until dropKept().
 struct Glyph { uint32_t bitmapIndex; uint16_t advW; uint8_t boxW, boxH; int8_t ofsX, ofsY; };   // advW in 1/16 px
 struct Font {
   const uint8_t* bitmap;            // 4 bpp coverage, each glyph's rows back to back, high nibble first; or PACKED
-  const Glyph* glyphs;              // [0] unused, [1..95] ASCII 32..126, then one per `extras` code point
+  const Glyph* glyphs;              // [0] no glyph (see above), [1..95] ASCII 32..126, then one per `extras` code point
   const uint16_t* extras; uint8_t extraCount;   // ascending
   const uint8_t* kernLeft; const uint8_t* kernRight;   // glyph -> kerning class, 0 = none
   const int8_t* kernValues; uint8_t kernRightClasses;  // [(left - 1) * kernRightClasses + right - 1], 1/16 px; all required
@@ -28,6 +31,8 @@ struct Box { const Font* font; int16_t w, h; int8_t spacing; Align align; };
 // Every glyph drawn from now on is also cut to this box (physical px, x1 and y1 exclusive), so a game that repaints only
 // part of the panel can draw a label that straddles the part: no pixel outside it is blended twice. Default: the panel.
 void clip(int x0, int y0, int x1, int y1);
+// Frees every unpacked bitmap. The shell calls it when a game closes; the next text unpacks what it needs again.
+void dropKept();
 int glyphIndex(const Font& f, uint32_t cp);   // 0 = not in the font
 int textWidth(const Font& f, const char* s);  // as one line
 // One line with its top-left at (x, y): an LVGL label of content size (textWidth x lineHeight); '\n' draws nothing,

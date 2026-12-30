@@ -17,7 +17,7 @@ from PIL import Image, ImageFont
 from PIL import __version__ as PILLOW
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools"))
-from fontpack import Bitmap, rows4  # noqa: E402
+from fontpack import Bitmap, deflated, rows4  # noqa: E402
 
 GAME = Path(__file__).resolve().parents[1]
 TTF = GAME / "art/fonts/RussoOne-Regular.ttf"
@@ -56,6 +56,7 @@ def face_lines(name, size):
             index = len(bitmap)
             bitmap.extend(rows4(coverage))
         glyphs.append((index, adv, image.width, image.height, left, -top - image.height))
+    bitmap, glyphs[0] = deflated(bitmap)
     out = rows("uint8_t", f"{name}_BITMAP", bitmap) + [f"inline constexpr font::Glyph {name}_GLYPHS[] = {{"]
     out += ["  {" + ",".join(map(str, g)) + "}," for g in glyphs]
     out += ["};", f"inline constexpr font::Font {name} = {{{name}_BITMAP,{name}_GLYPHS,EXTRAS,{len(EXTRAS)},NO_CLASS,NO_CLASS,NO_KERN,0,{ascent + descent},{descent}}};"]
