@@ -113,6 +113,15 @@ static void pastTheFirstPack() {
 
 // Playing again the same day: a round has a word already right today only once no other is left, and "More tomorrow!"
 // stands from the moment every word still to learn was right today.
+// Find it's three pictures: one theme, all different, and blue never beside black.
+static void picturesBeside() {
+  for (int w = 0; w < NUM_WORDS; w++) for (uint32_t a = 0; a < 8; a++) for (uint32_t b = 0; b < 8; b++) {
+    if (WORDS[w].theme == TH_COMMAND) continue;
+    int8_t o[2]; pickOthers(w, a, b, o);
+    CHECK(o[0] != w && o[1] != w && o[0] != o[1] && WORDS[o[0]].theme == WORDS[w].theme && WORDS[o[1]].theme == WORDS[w].theme);
+    CHECK(!((w == W_BLUE || o[0] == W_BLUE || o[1] == W_BLUE) && (w == W_BLACK || o[0] == W_BLACK || o[1] == W_BLACK)));
+  }
+}
 static void roundsInADay() {
   Save p{}; eggCame(p, DAY0); hatch(p);
   const uint16_t d0 = (uint16_t)os::dayOf(DAY0);
@@ -201,7 +210,7 @@ static void clockNeverSet() {   // day 0 is kept as day 1: one day, not a new on
 
 int main() {
   clockNeverSet();
-  saveRoundTrip(); fromVersion1(); version2AtTheOldSize(); learning(); spacing(); rounds(); pastTheFirstPack(); roundsInADay(); firstWordToLearn(); linesAndSeeds(); content();
+  saveRoundTrip(); fromVersion1(); version2AtTheOldSize(); learning(); spacing(); rounds(); pastTheFirstPack(); roundsInADay(); picturesBeside(); firstWordToLearn(); linesAndSeeds(); content();
   printf("test_parrot: %d checks passed\n", checks);
   return 0;
 }
