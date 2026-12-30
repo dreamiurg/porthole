@@ -111,8 +111,6 @@ static void pastTheFirstPack() {
   CHECK(load(&p, sizeof p, q) && learnedCount(q) == V1_WORDS + 3 && q.seeded >> (NUM_LINES - 1) & 1);
 }
 
-// Playing again the same day: a round has a word already right today only once no other is left, and "More tomorrow!"
-// stands from the moment every word still to learn was right today.
 // Find it's three pictures: one theme, all different, and blue never beside black.
 static void picturesBeside() {
   for (int w = 0; w < NUM_WORDS; w++) for (uint32_t a = 0; a < 8; a++) for (uint32_t b = 0; b < 8; b++) {
@@ -122,6 +120,9 @@ static void picturesBeside() {
     CHECK(!((w == W_BLUE || o[0] == W_BLUE || o[1] == W_BLUE) && (w == W_BLACK || o[0] == W_BLACK || o[1] == W_BLACK)));
   }
 }
+
+// Playing again the same day: a round has a word already right today only once no other is left, and "More tomorrow!"
+// stands from the moment every word still to learn was right today.
 static void roundsInADay() {
   Save p{}; eggCame(p, DAY0); hatch(p);
   const uint16_t d0 = (uint16_t)os::dayOf(DAY0);
