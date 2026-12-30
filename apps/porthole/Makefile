@@ -56,6 +56,7 @@ test_touch_hold_SRC :=
 test_handheld_SRC := games/tilt-fc/match.cpp
 test_crumb_SRC :=
 test_update_picture_SRC := $(OS_SRC)
+test_install_screen_SRC :=
 test_biscuit_home_SRC := $(OS_SRC) $(wildcard games/biscuit/*.cpp)
 test_biscuit_content_SRC := $(OS_SRC) games/biscuit/personalize.cpp games/biscuit/art.cpp
 test_packed_image_SRC := $(OS_SRC)

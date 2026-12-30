@@ -49,6 +49,11 @@ who a frame is for and checks every field.
 - `partitions.csv` cannot change for boards in use: `nvs` stays at 0x9000, each app slot is 7.9 MB, and the coredump
   partition holds telemetry's log below and `nvs2` above.
 
+- During a USB install the chip runs esptool's flasher, not this firmware. The picture then comes from `install_screen/`:
+  a program that the website loads into RAM beside the flasher. It starts the panel with a circular DMA list and returns.
+  `build.sh` there makes the committed `install_screen.bin`, which the website pins by checksum. Its addresses hold only
+  for the flasher in the esptool-js version that the website pins: check them again when that version changes.
+
 ## Sleep and USB
 
 - Light sleep stops the chip's own USB but leaves the port listed on the computer, silent. So the board never sleeps
