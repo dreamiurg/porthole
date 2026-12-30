@@ -363,7 +363,7 @@ static const PackedSprite* const WORD_ART[parrot::NUM_WORDS] = {
   &SPR_WORD_CAR, &SPR_WORD_BUS, &SPR_WORD_TRAIN, &SPR_WORD_PLANE, &SPR_WORD_BOAT, &SPR_WORD_BIKE, &SPR_WORD_ROCKET, &SPR_WORD_TRACTOR,
   &SPR_WORD_COW, &SPR_WORD_HORSE, &SPR_WORD_PIG, &SPR_WORD_HEN, &SPR_WORD_SHEEP, &SPR_WORD_RABBIT, &SPR_WORD_BEAR, &SPR_WORD_FOX,
 };
-static const uint8_t WORD_COLOR[8] = {C_RED, C_BLUE, C_YELLOW, C_GREEN, C_WHITE, C_BLACK, C_PINK, C_ORANGE};
+static const uint8_t WORD_COLOR[8] = {C_RED, C_NAVY, C_YELLOW, C_GREEN, C_WHITE, C_BLACK, C_PINK, C_ORANGE};
 static void drawCount(int n, int cx, int cy) {   // that many dots, in rows of four
   const int rows = n > 4 ? 2 : 1;
   for (int i = 0; i < n; i++) {
@@ -386,7 +386,7 @@ void Game::drawWordPic(int w, int cx, int cy) {
 }
 
 // ---------------------------------------------------------------- Find it: the parrot names, the kid finds
-static const ui::Box FIND_PIC[3] = {{16, 62, 40, 36}, {60, 62, 40, 36}, {104, 62, 40, 36}};
+static const ui::Box FIND_PIC[3] = {{16, 76, 40, 36}, {60, 76, 40, 36}, {104, 76, 40, 36}};
 static const ui::Box AGAIN_BTN = {50, 118, 60, 22};
 static const uint32_t FIND_NEXT_MS = 800, WIGGLE_MS = 700, WIGGLE_EVERY_MS = 2500;
 void Game::startFind() {
@@ -396,13 +396,11 @@ void Game::startFind() {
 void Game::nextFind() {   // the word and two others of its theme, in a random order
   missed_ = false; findWiggle_ = findGot_ = -1;
   const int w = find_[findAt_];
-  int8_t others[8]; int m = 0;
-  for (int o = 0; o < parrot::NUM_WORDS; o++) if (o != w && parrot::WORDS[o].theme == parrot::WORDS[w].theme) others[m++] = (int8_t)o;
-  const int a = (int)(pet::rnd(save_) % (uint32_t)m);
-  int b = (int)(pet::rnd(save_) % (uint32_t)(m - 1)); if (b >= a) b++;
+  const uint32_t a = pet::rnd(save_), b = pet::rnd(save_);
+  int8_t others[2]; parrot::pickOthers(w, a, b, others);
   const int at = (int)(pet::rnd(save_) % 3);
   int k = 0;
-  for (int i = 0; i < 3; i++) findOpt_[i] = i == at ? (int8_t)w : (k++ == 0 ? others[a] : others[b]);
+  for (int i = 0; i < 3; i++) findOpt_[i] = i == at ? (int8_t)w : others[k++];
   parrotSay(w, 1, 600000);   // the word stays up for the whole question
   findMs_ = ms_;
 }
@@ -451,8 +449,8 @@ void Game::drawFind() {
     return;
   }
   const PackedSprite& bird = parrotFrame(parrot::lookOf(parrot_), parrot::TALK);
-  drawBubble(94, 32, -1);
-  blitScaled(bird, 34 - bird.w, 56 - bird.h * 2, 2);   // over the bubble: the widest word's box reaches the beak
+  drawBubble(100, 46, -1);   // this low, the glass is wide enough for the longest word and the parrot side by side
+  blitScaled(bird, 28 - bird.w, 70 - bird.h * 2, 2);
   for (int i = 0; i < 3; i++) {
     const ui::Box& b = FIND_PIC[i];
     const bool got = findGot_ == i, mark = findWiggle_ == i && !got, wig = mark && (ms_ - findMs_) % WIGGLE_EVERY_MS < WIGGLE_MS;
@@ -461,7 +459,7 @@ void Game::drawFind() {
     roundRect(b.x + dx, b.y, b.w, b.h, got ? C_GREEN : C_SKY); frame(b.x + dx, b.y, b.w, b.h, got ? C_DKGREEN : C_DKBROWN);
     drawWordPic(findOpt_[i], b.x + dx + b.w / 2, b.y + b.h / 2);
   }
-  drawFindDots(108);
+  drawFindDots(122);
   drawBackButton();
 }
 

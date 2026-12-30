@@ -80,41 +80,41 @@ wait 450
 expect-screen parrot_find
 ui-check parrot-find
 snap 09_find
-tap 36 80
+tap 36 94
 wait 300
-tap 80 80
+tap 80 94
 wait 300
-tap 124 80
+tap 124 94
 wait 900
-tap 36 80
+tap 36 94
 wait 300
-tap 80 80
+tap 80 94
 wait 300
-tap 124 80
+tap 124 94
 wait 900
-tap 36 80
+tap 36 94
 wait 300
-tap 80 80
+tap 80 94
 wait 300
-tap 124 80
+tap 124 94
 wait 900
-tap 36 80
+tap 36 94
 wait 300
-tap 80 80
+tap 80 94
 wait 300
-tap 124 80
+tap 124 94
 wait 900
-tap 36 80
+tap 36 94
 wait 300
-tap 80 80
+tap 80 94
 wait 300
-tap 124 80
+tap 124 94
 wait 900
-tap 36 80
+tap 36 94
 wait 300
-tap 80 80
+tap 80 94
 wait 300
-tap 124 80
+tap 124 94
 wait 900
 snap 10_find_done
 expect find_at=6
