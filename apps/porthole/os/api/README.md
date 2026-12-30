@@ -39,6 +39,8 @@ Changes within `PT_API` 1:
 - `Earth::open` takes a finer map of a part of the world (`earth::Fine`), for a globe seen close: Fifty's states.
 - `packed_image.h` also unpacks plain bytes (`packed565::unpack`), and `packed565::Kept` holds a picture from its first
   draw until the game drops it, so palette art can be stored packed.
+- `font.h` also draws a font whose bitmap is a zlib stream, unpacked at its first use; the shell frees it when the game
+  closes (`font::dropKept`).
 - Island reads the installed pack through `island_*` services. File paths, card mounts and downloads stay on the device
   side. A reader closes on `App::suspend()`. The shell passes exit time and reason to `App::leaveAt()`, which calls
   `leave()` by default.

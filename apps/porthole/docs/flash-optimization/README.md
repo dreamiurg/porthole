@@ -11,6 +11,7 @@ keeps every pixel: the strict simulator comparison (`make same`) found every fra
 | Pets Club's book covers | 7,434,976 | 7,260,624 | 174,352 |
 | Rally's four skylines | 7,260,624 | 7,191,808 | 68,816 |
 | Pets Club's 487 small sprites (after three new games) | 7,773,024 | 7,483,248 | 289,776 |
+| The games' letters, in 11 typefaces | 7,483,488 | 7,185,392 | 298,096 |
 
 **How.** The pictures were palette indices, six bits each, straight in flash. Now each is a zlib stream of one byte a
 pixel (`packed565::Packed`), which packs smaller than the six-bit form did. `packed565::Kept` unpacks a picture at its
@@ -31,16 +32,20 @@ Pets Club's sprites are one stream, because one by one they barely shrink. The f
 all: 314 KB of PSRAM until the game is left. A `PackedSprite` holds a size and a place in that block, and turns into a
 `gfx::Sprite` where it is drawn.
 
+A font's letters are one zlib stream each (`font.h`; `tools/fontconv.py` and Rally's `font.py` write it). `font.cpp`
+unpacks a font at the first text drawn with it and keeps it until the shell closes the game: at most 84 KB of
+PSRAM for one game's own fonts (Rally), plus what the math cards and the shared Andika sizes take. The drawing reads the
+same bytes as before, so Tilt FC's banner is packed too. The sizes the shell draws stay plain (`Game.shell` in `fontconv.py`).
+
 **What is left.** Sizes from the same build, none of it tried:
 
 | Data | In flash | As zlib |
 | --- | ---: | ---: |
-| Letters: the shared Andika font | 138 KB | 71 KB |
-| Letters: Tilt FC (its banner size stays plain, it is drawn clipped every frame) | 52 KB | 12 KB |
-| Letters: every other font | 460 KB | 200 KB |
+| Letters the shell draws: Andika 18, 24 and 36, Atkinson | 97 KB | 40 KB |
+| Letters: Living Kingdom, from its own tool | 58 KB | 30 KB |
 | Fifty's state shapes | 49 KB | 27 KB |
 
-The letters would need `font.h` to unpack a font at its first use.
+Goldwake's and Lemon Lane's pictures were looked at: they are zlib streams already.
 
 **How to find the next one.** Build the firmware, then compare each symbol's size with its zlib size: `nm -S` on the
 ELF gives the addresses. A game with hundreds of small sprites hides from that list, so also try all its sprites as
