@@ -9,6 +9,8 @@
 
 namespace shell {
 constexpr const char* TEACH_NS = "howto";
+// IDs 25 and up start a second block. Older boards must keep reading the original 100 bytes.
+constexpr const char* TEACH_MORE = "howto2";
 constexpr uint32_t AWAY_DAYS = 14;
 // One row: the game's tag (a crc of its store, 0 = an empty row) with DONE set once a round was finished, and the day
 // (os::dayOf) it was last opened on a set clock, 0 never. Persisted: append rows only, never reorder the fields.
@@ -23,14 +25,16 @@ static_assert(sizeof(TeachSave) == 100, "howto/s<id>: a version and 24 four-byte
 
 uint16_t teachTag(const char* store);   // never 0, never with DONE set
 
+struct Lesson { const char* store; int gameId; };
 class KidTeach final : public Teach {
  public:
   // The kid opened `store`: works out due() from what was saved, then marks today. demo: always due, nothing saved.
-  void open(Store& st, int id, const char* store, uint32_t nowSec, bool demo);
+  void open(Store& st, int id, Lesson game, uint32_t nowSec, bool demo);
   bool due() const override { return due_; }
   void done() override;   // the first finished round: saved once, later rounds write nothing
 
  private:
+  const char* ns_ = TEACH_NS;
   Store* st_ = nullptr;
   int id_ = -1;
   bool due_ = true, demo_ = false;

@@ -21,6 +21,8 @@ build/
 !docs/racing/pro-playtest/*.png
 !games/*/art/launcher.png
 !games/lemon-lane/art/scenes.png
+!games/goldwake/art/*.png
+!docs/goldwake/*.png
 !docs/launcher/*.png
 !docs/update-settings/*.png
 !docs/dawn/*.png

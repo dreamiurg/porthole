@@ -1,0 +1,341 @@
+# The first delivery pays for sails. A chart tap alone cannot finish it.
+reset
+profile Jo 9
+wait 600
+tap 102 138
+wait 550
+tap 102 138
+wait 550
+tap 102 138
+wait 550
+expect-screen launcher
+ui-check gold_01
+snap gold_01
+tap 124 104
+wait 600
+expect-screen gold_how
+ui-check gold_02
+snap gold_02
+tap 80 128
+wait 600
+expect-screen gold_sea
+ui-check gold_03
+snap gold_03
+tap 39 50
+wait 1100
+expect-screen gold_port
+ui-check gold_04
+snap gold_04
+tap 80 103
+wait 550
+expect-screen gold_job
+ui-check gold_05
+snap gold_05
+tap 80 131
+wait 550
+expect-screen gold_map
+ui-check gold_06
+snap gold_06
+tap 97 42
+wait 650
+expect-screen gold_sea
+ui-check gold_07
+snap gold_07
+down 139 36
+wait 2400
+snap gold_08
+wait 7900
+snap gold_09
+wait 10300
+up
+wait 700
+expect-screen gold_prize
+ui-check gold_10
+expect coins=5
+snap gold_10
+tap 80 131
+wait 550
+expect-screen gold_port
+ui-check gold_11
+snap gold_11
+tap 80 131
+wait 550
+expect-screen gold_yard
+ui-check gold_12
+snap gold_12
+tap 80 77
+wait 550
+expect-screen gold_gear
+ui-check gold_13
+snap gold_13
+tap 80 131
+wait 550
+expect-screen gold_yard
+ui-check gold_14
+snap gold_14
+tap 80 12
+wait 550
+tap 80 12
+wait 550
+expect-screen gold_sea
+ui-check gold_15
+expect sails=1
+expect coins=0
+snap gold_15
+sheet goldwake
+# Keep a crate aboard while filling the jug. Leave the route to find a pearl.
+tap 97 52
+wait 620
+tap 80 103
+wait 620
+tap 80 131
+wait 620
+tap 100 133
+wait 620
+tap 80 131
+wait 620
+tap 97 52
+wait 620
+tap 80 103
+wait 620
+tap 80 103
+wait 620
+tap 100 133
+wait 620
+tap 130 66
+wait 620
+tap 80 12
+wait 620
+tap 60 133
+wait 620
+tap 130 66
+wait 620
+tap 80 131
+wait 620
+down 15 80
+wait 15300
+up
+wait 720
+ui-check gold_detour_a
+expect-screen gold_falls
+snap gold_detour_a
+tap 80 12
+wait 620
+down 145 80
+wait 4500
+up
+wait 650
+ui-check gold_detour_b
+expect-screen gold_clue
+snap gold_detour_b
+tap 80 131
+wait 620
+down 90 118
+wait 2300
+up
+wait 580
+ui-check gold_detour_c
+expect pearls=1
+snap gold_detour_c
+sheet gold_detour
+# A clue, a detour and a fleet. Stop a shot, then guard and spend the charge.
+reset
+profile Jo 9
+app goldwake
+wait 650
+tap 80 128
+wait 600
+tap 110 46
+wait 1200
+ui-check gold_a
+snap gold_a
+tap 80 131
+wait 500
+ui-check gold_b
+snap gold_b
+down 13 79
+wait 2600
+ui-check gold_c
+snap gold_c
+wait 3400
+up
+wait 600
+ui-check gold_d
+snap gold_d
+tap 80 131
+wait 600
+ui-check gold_e
+snap gold_e
+down 65 117
+wait 2300
+up
+wait 700
+ui-check gold_f
+expect-screen gold_chest
+snap gold_f
+tap 80 131
+wait 620
+ui-check gold_g
+snap gold_g
+tap 80 131
+wait 620
+tap 80 133
+wait 620
+tap 58 53
+wait 620
+down 137 60
+wait 4700
+up
+wait 650
+ui-check gold_h
+snap gold_h
+tap 111 74
+wait 620
+ui-check gold_i
+snap gold_i
+tap 80 96
+wait 620
+ui-check gold_j
+snap gold_j
+tap 80 131
+wait 620
+ui-check gold_k
+snap gold_k
+tap 80 131
+wait 620
+ui-check gold_l
+snap gold_l
+tap 86 79
+wait 620
+ui-check gold_m
+snap gold_m
+down 138 117
+wait 2100
+up
+wait 650
+ui-check gold_n
+snap gold_n
+tap 80 103
+wait 620
+ui-check gold_o
+expect-screen gold_battle
+snap gold_o
+tap 60 59
+wait 360
+ui-check gold_p
+snap gold_p
+wait 420
+ui-check gold_q
+snap gold_q
+tap 80 131
+wait 270
+ui-check gold_r
+snap gold_r
+wait 500
+ui-check gold_s
+snap gold_s
+tap 100 59
+wait 150
+ui-check gold_t
+snap gold_t
+wait 1150
+ui-check gold_u
+expect-screen gold_prize
+expect flags=2
+expect coins=8
+snap gold_u
+tap 80 131
+wait 620
+tap 80 133
+wait 620
+ui-check gold_v
+expect-screen gold_map
+expect resting=0
+snap gold_v
+tap 80 12
+wait 620
+tap 80 12
+wait 620
+expect-screen gold_cover
+ui-check gold_cover
+snap gold_cover
+tap 80 12
+wait 620
+expect-screen launcher
+reboot
+wait 650
+tap 64 106
+wait 600
+app goldwake
+wait 650
+expect-screen gold_cover
+expect fleet=2
+expect resting=0
+expect coins=8
+sheet gold_fleet
+# A miss is free. The last shot pays before the victory panel closes.
+reset
+profile Jo 9
+wait 600
+# The optional math card waits for the duel to finish.
+tap 80 12
+wait 550
+down 80 16
+wait 5000
+up
+wait 550
+tap 106 132
+wait 550
+tap 80 89
+wait 550
+expect warmup_on=1
+reboot
+wait 600
+tap 64 106
+wait 600
+app goldwake
+wait 600
+tap 80 128
+wait 600
+tap 133 112
+wait 1100
+ui-check gold_duel_a
+snap gold_duel_a
+tap 80 131
+wait 530
+ui-check gold_duel_b
+snap gold_duel_b
+tap 80 131
+wait 220
+ui-check gold_duel_c
+expect flags=0
+snap gold_duel_c
+wait 570
+ui-check gold_duel_d
+snap gold_duel_d
+tap 80 131
+wait 160
+ui-check gold_duel_e
+snap gold_duel_e
+wait 2960
+ui-check gold_duel_f
+snap gold_duel_f
+tap 80 131
+wait 260
+ui-check gold_duel_g
+snap gold_duel_g
+wait 1100
+ui-check gold_duel_h
+expect-screen gold_prize
+expect coins=5
+snap gold_duel_h
+expect resting=0
+expect warm=0
+wait 800
+tap 80 131
+wait 620
+ui-check gold_duel_i
+snap gold_duel_i
+expect warm=1
+expect-screen cards_ask
+sheet gold_duel

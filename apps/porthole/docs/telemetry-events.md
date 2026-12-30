@@ -114,6 +114,7 @@ A game with rounds, races, matches or levels calls `telemetry::roundFinished(svc
 | Game | level | score | extra |
 |---|---|---|---|
 | Rally | the rivals' level on the track | place, 1 to 5 | `track`; a race together adds `players` (kids in it, 2-4), `drops` (kids who went mid-race), `host_moved` (0/1: the rivals changed board), `lost_pct` (the others' frames lost, %) |
+| Goldwake | captain difficulty, 1 to 3 | flags won, zero on retreat | duel or fleet battle, only on the deciding shot |
 | Star Fighter | 0 | points | `stage` reached |
 | Tilt FC | difficulty, 0 to 4; -2 and -1 are the two easier steps a new player starts on | the kid's goals | `against` |
 | Spooky | 0 | candies | |

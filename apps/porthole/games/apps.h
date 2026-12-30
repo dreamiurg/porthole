@@ -7,6 +7,7 @@
 #include "games/kaleidoscope/game.h"
 #include "games/kiwi/game.h"
 #include "games/lemon-lane/game.h"
+#include "games/goldwake/game.h"
 #include "games/living-kingdom/game.h"
 #include "games/marble-kick/game.h"
 #include "games/one-more-night/game.h"
@@ -57,14 +58,15 @@ static fifty::Game& g_fifty = psram::make<fifty::Game>();
 static whereabouts::Game& g_whereabouts = psram::make<whereabouts::Game>();
 static lemon::Game& g_lemon = psram::make<lemon::Game>();
 static spools::Game& g_spools = psram::make<spools::Game>();
-static App* const APPS[] = {&g_pets, &g_kiwigame, &g_biscuit, &g_marble, &g_tiltfc, &g_pumpkin, &g_radar, &g_starfighter, &g_kingdom, &g_toytown, &g_racing, &g_sandjar, &g_cards, &g_invisible, &g_rimshot, &g_tangle, &g_windup, &g_kaleido, &g_dawn, &g_island, &g_whereabouts, &g_fifty, &g_lemon, &g_spools};
+static goldwake::Game& g_goldwake = psram::make<goldwake::Game>();
+static App* const APPS[] = {&g_pets, &g_kiwigame, &g_biscuit, &g_marble, &g_tiltfc, &g_pumpkin, &g_radar, &g_starfighter, &g_kingdom, &g_toytown, &g_racing, &g_sandjar, &g_cards, &g_invisible, &g_rimshot, &g_tangle, &g_windup, &g_kaleido, &g_dawn, &g_island, &g_whereabouts, &g_fifty, &g_lemon, &g_goldwake, &g_spools};
 static constexpr int N_APPS = sizeof APPS / sizeof APPS[0];
 static_assert(N_APPS <= MAX_APPS, "the launcher and Shell hold at most MAX_APPS games: raise it and its layouts first");
 static_assert(PT_API == 1, "os/api changed for every game: move each one over (os/api/README.md), then say so here");
 // Each game's stable id, in APPS order: the games a grown-up switched off
 // ("sys"/"games", a bit each) keep these, so an id never changes and is never reused, even once its game is gone.
 // A new game takes the next unused id.
-static constexpr uint8_t APP_IDS[] = {1, 16, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 18, 19, dawn::ID, 21, 22, 23, 24, 17};
+static constexpr uint8_t APP_IDS[] = {1, 16, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 18, 19, dawn::ID, 21, 22, 23, 24, 25, 17};
 static_assert(sizeof APP_IDS == N_APPS, "one id per game, in APPS order");
 static_assert(shell::validIds(APP_IDS, N_APPS), "ids are unique and 1..shell::MAX_GAME_ID");
 

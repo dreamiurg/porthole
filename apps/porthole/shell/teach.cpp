@@ -10,15 +10,16 @@ uint16_t teachTag(const char* store) {
   return t ? t : 1;
 }
 
-void KidTeach::open(Store& st, int id, const char* store, uint32_t nowSec, bool demo) {
+void KidTeach::open(Store& st, int id, Lesson game, uint32_t nowSec, bool demo) {
+  ns_ = game.gameId > TeachSave::ROWS ? TEACH_MORE : TEACH_NS;
   st_ = &st; id_ = id; demo_ = demo; due_ = true; row_ = -1;
   save_ = {};
   if (demo) return;   // every visitor is new
   TeachSave s;
-  const size_t n = loadRetry(st, TEACH_NS, key('s', id), &s, sizeof s);
+  const size_t n = loadRetry(st, ns_, key('s', id), &s, sizeof s);
   if (st.failed()) { st_ = nullptr; return; }   // unreadable: teach, and never write over what may be there
   if (n == sizeof s && s.version == TeachSave::VERSION) save_ = s;
-  row_ = rowFor(teachTag(store));
+  row_ = rowFor(teachTag(game.store));
   if (row_ >= 0) mark(nowSec);   // a full save teaches every time: never a kid left untaught
 }
 int KidTeach::rowFor(uint16_t tag) {
@@ -46,6 +47,6 @@ void KidTeach::done() {
   write();
 }
 void KidTeach::write() {
-  if (st_ && id_ >= 0) st_->save(TEACH_NS, key('s', id_), &save_, sizeof save_);   // a failed write only teaches again
+  if (st_ && id_ >= 0) st_->save(ns_, key('s', id_), &save_, sizeof save_);   // a failed write only teaches again
 }
 }  // namespace shell

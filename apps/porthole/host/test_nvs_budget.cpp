@@ -18,6 +18,7 @@
 #include "games/dawn/chapter.h"
 #include "games/fifty/save.h"
 #include "games/lemon-lane/save.h"
+#include "games/goldwake/save.h"
 #include "games/living-kingdom/content.h"
 #include "games/living-kingdom/save.h"
 #include "games/marble-kick/save.h"
@@ -128,7 +129,8 @@ constexpr int LOG2 = (spool::CHUNKS - 1) * blob(sizeof(spool::Chunk));   // the 
 constexpr Kept KID2[] = {{rimshot::STORE, sizeof(rimshot::Save)}, {"parrot", sizeof(parrot::Save)}, {shell::TEACH_NS, sizeof(shell::TeachSave)},
                           {windup::STORE, sizeof(windup::Save)}, {dawn::STORE, sizeof(dawn::Save)}, {island::STORE, sizeof(island::Save)},
                           {whereabouts::STORE, sizeof(whereabouts::Save)}, {fifty::STORE, sizeof(fifty::Save)}, {shell::LOG_NS, sizeof(shell::PlayLogSave)},
-                          {lemon::STORE, sizeof(lemon::Save)}};
+                          {lemon::STORE, sizeof(lemon::Save)}, {goldwake::STORE, sizeof(goldwake::Voyage)},
+                          {shell::TEACH_MORE, sizeof(shell::TeachSave)}};
 constexpr int NAMESPACES2 = (int)(sizeof stores::NVS2 / sizeof *stores::NVS2);
 
 template <size_t N> constexpr int entries(const Kept (&list)[N]) { int n = 0; for (const Kept& k : list) n += blob(k.bytes); return n; }

@@ -25,7 +25,8 @@ static_assert(LOG_BYTES + NVS2_BYTES == 0x10000, "partitions.csv's coredump size
 // "playlog": active play time per player.
 // "fifty": Fifty's plate wall per player.
 // "lemon": Lemon Lane's cart and progress per player.
-constexpr const char* NVS2[] = {"nvs2probe", "rimshot", "parrot", "spools", "spoolkey", "howto", "device", "windup", "dawn", "island", "whereabouts", "fifty", "playlog", "lemon"};
+// "goldwake": a voyage per player. "howto2": teaching rows for game ids above 24.
+constexpr const char* NVS2[] = {"nvs2probe", "rimshot", "parrot", "spools", "spoolkey", "howto", "device", "windup", "dawn", "island", "whereabouts", "fifty", "playlog", "lemon", "goldwake", "howto2"};
 inline bool second(const char* ns) {
   for (const char* n : NVS2)
     if (!strcmp(n, ns)) return true;
