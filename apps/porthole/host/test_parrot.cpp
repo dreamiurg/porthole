@@ -85,17 +85,17 @@ static void rounds() {
     for (int i = 0; i < ROUND; i++) {
       CHECK(out[i] >= 0 && out[i] < NUM_WORDS && WORDS[out[i]].theme != TH_COMMAND);
       for (int j = 0; j < i; j++) CHECK(out[i] != out[j]);
-      fresh += !p.hits[out[i]];
+      fresh += !hits(p, out[i]);
     }
     CHECK(fresh == ROUND);   // all new at first: there is nothing else
   }
   right(p, W_FROG, DAY0 - 86400); right(p, W_DUCK, DAY0 - 86400);   // two due today
   int8_t out[ROUND]; pickRound(p, d0, 7, out, ROUND);
   CHECK((out[0] == W_FROG || out[0] == W_DUCK) && (out[1] == W_FROG || out[1] == W_DUCK));   // due ones first
-  for (int i = 2; i < 5; i++) CHECK(!p.hits[out[i]]);   // then three new
+  for (int i = 2; i < 5; i++) CHECK(!hits(p, out[i]));   // then three new
   for (int d = 0; d < LEARN_DAYS; d++) for (int w : {W_CAT, W_MOUSE, W_FISH}) right(p, w, DAY0 + (uint32_t)(d - 10) * 86400);
   pickRound(p, d0, 9, out, ROUND);
-  int fresh = 0; for (int i = 0; i < ROUND; i++) fresh += !p.hits[out[i]];
+  int fresh = 0; for (int i = 0; i < ROUND; i++) fresh += !hits(p, out[i]);
   CHECK(fresh >= 1 && fresh <= 3);   // five due first, then new ones; never more than three new
 }
 
