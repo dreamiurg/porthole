@@ -146,6 +146,8 @@ static void content() {
     CHECK(drawable(WORDS[w].uk) && drawable(WORDS[w].en));
     char two[96]; snprintf(two, sizeof two, "%s! %s!", WORDS[w].uk, WORDS[w].uk); CHECK(fits(two));   // the chick says it twice
     char flip[96]; snprintf(flip, sizeof flip, "%s = %s", WORDS[w].uk, WORDS[w].en); CHECK(fits(flip));
+    char one[48]; snprintf(one, sizeof one, "%s!", WORDS[w].uk);   // Find it's narrower bubble: a line each when said twice
+    CHECK(WORDS[w].theme == TH_COMMAND || gfx::textWidth(one) <= 92);
     CHECK(gfx::textWidth(WORDS[w].uk) <= 96);   // the words list and a Tell the dog tile
   }
   for (int l = 0; l < NUM_LINES; l++) CHECK(drawable(LINES[l].uk) && fits(LINES[l].uk) && fits(LINES[l].en));

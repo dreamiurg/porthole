@@ -658,16 +658,18 @@ pppppkppp
 .....
 """,
     "SQUIRREL": """
-.......bbbb.
-......bbbbbb
-.bb..bbbkbbb
-bbbb.bbbbbbb
-bbbbbbbbb...
-bbbbbbbbb...
-.bbbbbbbb...
-..bbbbbbb...
-....bb.bb...
-...bb..bb...
+..DDD....D..
+.DoooD..DoD.
+DoooooD.DooD
+DooDooD.Dooo
+DooDDoDDokoD
+DoooDDDooook
+.DoooDoooooD
+..DoooDowwD.
+..DooDoowDo.
+...DooooowD.
+...DooooowD.
+....DDDDDDD.
 """,
     "MUD": """
 .uuuu.

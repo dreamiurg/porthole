@@ -235,6 +235,7 @@ static bool latin(const char* s) {   // a name the parrot can say after "При�
   return s && *s && utf8::count(s) == (int)strlen(s);
 }
 static const int BUBBLE_MAX = 120;   // px of text a bubble line holds
+static const int FIND_BUBBLE_MAX = 92;   // and in Find it, between the parrot and the glass's edge
 bool Game::saying() const { return (say_.word >= 0 || say_.line >= 0) && os::before(ms_, say_.until); }
 void Game::sayText(char* out, size_t n) const {
   const Say& s = say_;
@@ -251,7 +252,7 @@ void Game::sayText(char* out, size_t n) const {
 }
 void Game::sayLayout() {   // what is said, wrapped once, whenever it changes
   char t[96]; sayText(t, sizeof t);
-  say_.n = (uint8_t)gfx::wrap(t, BUBBLE_MAX, say_.ln, 2);
+  say_.n = (uint8_t)gfx::wrap(t, screen_ == SC_PARROT_FIND ? FIND_BUBBLE_MAX : BUBBLE_MAX, say_.ln, 2);
   say_.w = (uint8_t)std::max(textWidth(say_.ln[0]), say_.n > 1 ? textWidth(say_.ln[1]) : 0);
 }
 ui::Box Game::bubbleBox(int cx, int top) const {

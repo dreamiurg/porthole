@@ -516,7 +516,7 @@ void Game::drawWindow(int x, int y, int w, int h) {
   }
   rect(x, y + h - 6, w, 6, night ? C_DKGREEN : C_LEAF);
   if (weather_ == 1) for (int i = 0; i < 10; i++) { int rx = x + 2 + (i * 7) % (w - 4), ry = y + (int)((ms_ / 40 + i * 13) % (uint32_t)(h - 6)); rect(rx, ry, 1, 3, C_WATER); }
-  if (event_ == 2) blit(SPR_SQUIRREL, x + w - 16, y + h - 15);
+  if (event_ == 2) blit(SPR_SQUIRREL, x + w - 16, y + h - 17);
   rect(x + w / 2 - 1, y, 2, h, C_DKWOOD); rect(x, y + h / 2 - 1, w, 2, C_DKWOOD);
 }
 void Game::drawShelf(int x, int y) {
