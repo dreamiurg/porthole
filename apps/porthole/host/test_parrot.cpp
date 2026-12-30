@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "games/pets-club/parrot.h"
+#include "host/fixtures/parrot_save_v1.h"
 #include "api/font8x8_uk.h"
 #include "gfx.h"
 #include "save.h"
@@ -28,6 +29,23 @@ static void saveRoundTrip() {
   Save newer = p; newer.version = VERSION + 1; seal(newer);
   newer.version = VERSION + 1; os::save::seal(&newer, sizeof newer, MAGIC, VERSION + 1);
   CHECK(!load(&newer, sizeof newer, q));                // a newer build's: not ours to read
+}
+
+// A record from before version 2 opens with everything it had, and is whole again once this build has written it.
+static void fromVersion1() {
+  static_assert(sizeof PARROT_SAVE_V1 == SAVE_V1_SIZE);
+  Save p{}; CHECK(load(PARROT_SAVE_V1, sizeof PARROT_SAVE_V1, p));
+  hits(p, V1_WORDS) = 2; lastDay(p, V1_WORDS) = 20100; hits(p, MAX_WORDS - 1) = 3; lastDay(p, MAX_WORDS - 1) = 20101;
+  seal(p);
+  Save q{}; CHECK(p.version == 2 && load(&p, sizeof p, q));
+  CHECK(!memcmp((const uint8_t*)&q + 8, PARROT_SAVE_V1 + 8, SAVE_V1_SIZE - 8 - sizeof q.crc));   // name, look, seeds, words
+  for (int w = 0; w < V1_WORDS; w++) CHECK(hits(q, w) == w % 6 && lastDay(q, w) == (w % 6 ? 20000 + w + 1 + 3 * (w % 6 - 1) : 0));
+  for (int w = V1_WORDS + 1; w < MAX_WORDS - 1; w++) CHECK(!hits(q, w) && !lastDay(q, w));   // room for more: all new
+  CHECK(hits(q, V1_WORDS) == 2 && lastDay(q, V1_WORDS) == 20100 && hits(q, MAX_WORDS - 1) == 3 && lastDay(q, MAX_WORDS - 1) == 20101);
+}
+static void version2AtTheOldSize() {
+  uint8_t cut[SAVE_V1_SIZE]; memcpy(cut, PARROT_SAVE_V1, sizeof cut); os::save::seal(cut, sizeof cut, MAGIC, 2);
+  Save q{}; CHECK(!load(cut, sizeof cut, q));
 }
 
 static void learning() {
@@ -132,7 +150,7 @@ static void clockNeverSet() {   // day 0 is kept as day 1: one day, not a new on
 
 int main() {
   clockNeverSet();
-  saveRoundTrip(); learning(); spacing(); rounds(); linesAndSeeds(); content();
+  saveRoundTrip(); fromVersion1(); version2AtTheOldSize(); learning(); spacing(); rounds(); linesAndSeeds(); content();
   printf("test_parrot: %d checks passed\n", checks);
   return 0;
 }

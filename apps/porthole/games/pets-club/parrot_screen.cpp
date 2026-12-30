@@ -549,7 +549,7 @@ void Game::drawParrotWords() {
     textCentered(80, y + 9, parrot::WORDS[w].en, C_SLATE);
     if (got) blit(SPR_CHECK, 80 - textWidth(parrot::WORDS[w].uk) / 2 - 11, y + 1);
     else for (int d = 0; d < parrot::LEARN_DAYS; d++)   // a dot a day it was found, of the days it takes
-      circle(80 + textWidth(parrot::WORDS[w].uk) / 2 + 6 + d * 6, y + 3, 2, d < parrot_.hits[w] ? C_GREEN : C_LTGRAY);
+      circle(80 + textWidth(parrot::WORDS[w].uk) / 2 + 6 + d * 6, y + 3, 2, d < parrot::hits(parrot_, w) ? C_GREEN : C_LTGRAY);
   }
   const int pages = (parrot::NUM_WORDS + WORDS_A_PAGE - 1) / WORDS_A_PAGE;
   snprintf(b, sizeof b, "%d/%d", wordsPage_ + 1, pages); textCentered(80, 129, b, C_DKBROWN);
@@ -575,7 +575,7 @@ bool Game::parrotDebugCmd(const char* cmd) {   // "egg": an egg today; "hatchday
     if (cmd[0] == 'y') parrot_.look = parrot::YOUNG;
   } else if (!strncmp(cmd, "words ", 6)) {   // the first N words learned, three days ago
     const uint16_t today = parrot::today(now_);
-    for (int w = 0; w < parrot::NUM_WORDS && w < atoi(cmd + 6); w++) { parrot_.hits[w] = parrot::LEARN_DAYS; parrot_.lastDay[w] = (uint16_t)(today - 3); }
+    for (int w = 0; w < parrot::NUM_WORDS && w < atoi(cmd + 6); w++) { parrot::hits(parrot_, w) = parrot::LEARN_DAYS; parrot::lastDay(parrot_, w) = (uint16_t)(today - 3); }
     parrot::grow(parrot_);
   } else if (!strcmp(cmd, "find")) { startFind(); return true; }
   else if (!strcmp(cmd, "telldog")) { startTellDog(); return true; }

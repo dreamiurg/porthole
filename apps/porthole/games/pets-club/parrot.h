@@ -21,7 +21,9 @@ enum Look : uint8_t { EGG = 0, CHICK, YOUNG, LOOKS };
 enum Pose : uint8_t { IDLE = 0, TALK, FLAP, TILT, SLEEP, POSES };
 
 constexpr uint32_t MAGIC = 0x52524150;   // "PARR"
-constexpr uint16_t VERSION = 1;
+constexpr uint16_t VERSION = 2;          // 2: room for MAX_WORDS words
+constexpr size_t SAVE_V1_SIZE = 196;
+constexpr int V1_WORDS = 48;             // the words version 1 kept; the rest are in the *More arrays
 constexpr int NAME_BYTES = 12;           // the same as Save::petName: a name is UTF-8, up to 8 letters (ui::NAME_LEN)
 constexpr const char* STORE = "parrot";
 
@@ -32,17 +34,24 @@ struct Save {
   uint8_t hatched;            // 0: still an egg
   uint8_t look;               // the highest Look reached; never lower
   char name[NAME_BYTES];      // "" until the kid names the chick
-  uint8_t hits[MAX_WORDS];    // per word: the days it was picked right (capped at 15); LEARN_DAYS = learned
-  uint16_t lastDay[MAX_WORDS];   // per word: the local day it was last picked right; 0 never
+  uint8_t hits[V1_WORDS];     // per word: the days it was picked right (capped at 15); LEARN_DAYS = learned
+  uint16_t lastDay[V1_WORDS];    // per word: the local day it was last picked right; 0 never
   uint32_t seeded;            // a bit per line (LINES) the kid gave a seed for: it comes back more often
   uint16_t seedDay;           // the local day seedsToday counts
   uint8_t seedsToday;
   uint8_t lang;               // the pack (LANG_UK); 0 before any word
   uint16_t greetDay;          // the local day the parrot last said good morning
   uint8_t reserved[14];       // zero
+  uint8_t hitsMore[MAX_WORDS - V1_WORDS];       // v2: hits and lastDay of word V1_WORDS on; read both by hits()
+  uint16_t lastDayMore[MAX_WORDS - V1_WORDS];   // and lastDay() below
   uint32_t crc;
 };
-static_assert(sizeof(Save) == 196, "parrot::Save is append-only: v1 is 196 bytes");
+static_assert(offsetof(Save, hitsMore) == SAVE_V1_SIZE - 4 && sizeof(Save) == 340, "parrot::Save is append-only");
+
+inline uint8_t& hits(Save& p, int w) { return w < V1_WORDS ? p.hits[w] : p.hitsMore[w - V1_WORDS]; }
+inline uint8_t hits(const Save& p, int w) { return w < V1_WORDS ? p.hits[w] : p.hitsMore[w - V1_WORDS]; }
+inline uint16_t& lastDay(Save& p, int w) { return w < V1_WORDS ? p.lastDay[w] : p.lastDayMore[w - V1_WORDS]; }
+inline uint16_t lastDay(const Save& p, int w) { return w < V1_WORDS ? p.lastDay[w] : p.lastDayMore[w - V1_WORDS]; }
 
 constexpr int LEARN_DAYS = 3;     // right on this many different days: learned
 constexpr int YOUNG_WORDS = 10;   // learned words for the Young look
@@ -69,7 +78,7 @@ inline Look lookFor(int learnedWords) { return learnedWords >= YOUNG_WORDS ? YOU
 // Words (parrot_words.h) are learned by play: a word counts as learned once the kid has picked it right (Find it, Tell
 // the dog) on LEARN_DAYS different days. A word got right comes back after a spacing that grows with each right day
 // (DUE_DAYS), like Times Cards' boxes; nothing is ever taken away. The parrot grows by learned words.
-inline bool learned(const Save& p, int w) { return p.hits[w] >= LEARN_DAYS; }
+inline bool learned(const Save& p, int w) { return hits(p, w) >= LEARN_DAYS; }
 int learnedCount(const Save& p);
 int learningCount(const Save& p);   // got right on some day, not learned yet
 void grow(Save& p);                 // the look its learned words earn, once hatched; never smaller

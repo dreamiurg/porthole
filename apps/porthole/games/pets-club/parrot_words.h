@@ -1,6 +1,6 @@
 // The parrot's language pack: every word, dog command and line the parrot says, with its English meaning. Another
 // language is another pack of the same shape (content only). A word's place in WORDS is its index in the parrot's save
-// (parrot::Save::hits/lastDay), so the list is append-only: never reorder or remove a word.
+// (read by parrot.h's hits() and lastDay()), so the list is append-only: never reorder or remove a word.
 //
 // Ukrainian, standard: nouns in the nominative, commands in the form people say to a dog, and every
 // line written whole by hand (nothing is built by grammar rules). The bubble draws them with the 8x8 font's Ukrainian
@@ -16,7 +16,7 @@ struct Word { const char* uk; const char* en; Theme theme; };
 struct Line { const char* uk; const char* en; int8_t need[2]; };   // need: the words this kid must have learned, -1 none
 
 constexpr uint8_t LANG_UK = 1;
-constexpr int MAX_WORDS = 48;   // the save keeps this many words; a bigger pack needs a new save version
+constexpr int MAX_WORDS = 96;   // the save keeps this many words; a bigger pack needs a new save version
 
 // Words: six themes of eight. The dog's commands are in the order of the tricks (content.h's TRICK_NAMES).
 inline constexpr Word WORDS[] = {
@@ -38,6 +38,7 @@ inline constexpr Word WORDS[] = {
 };
 constexpr int NUM_WORDS = (int)(sizeof WORDS / sizeof WORDS[0]);
 static_assert(NUM_WORDS <= MAX_WORDS, "the parrot's save keeps MAX_WORDS words");
+static_assert(MAX_WORDS <= 127, "word ids are int8_t here, in pickRound and in game.h");
 
 // Word ids the game names things by.
 enum : int8_t {
