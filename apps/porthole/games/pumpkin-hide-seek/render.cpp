@@ -19,7 +19,7 @@
 namespace pumpkin { namespace paint { namespace {
 // The runtime's logical framebuffer is scratch while this RGB565 game owns the screen. Its palette stays ours.
 // Compose all overdraw here before expanding once, rather than repeatedly writing the panel's PSRAM buffer.
-constexpr uint16_t COLORS[]={0,INK,WALL,PURPLE,LILAC,WOOD,FLOOR,ORANGE,RUST,GOLD,CREAM,SAGE,GREEN,NIGHT,BLUE,SKIN,GREY,BEAM,SKY};
+constexpr uint16_t COLORS[]={0,INK,WALL,PURPLE,LILAC,WOOD,FLOOR,ORANGE,RUST,GOLD,CREAM,SAGE,GREEN,NIGHT,BLUE,SKIN,GRAY,BEAM,SKY};
 uint8_t colorIndex(uint16_t c) {
  for(unsigned i=0;i<sizeof COLORS/sizeof COLORS[0];++i) if(COLORS[i]==c) return static_cast<uint8_t>(i);
  assert(false&&"Pumpkin color missing from its logical palette");
@@ -215,8 +215,8 @@ void grandma(const View& v) {
  int lean=v.page==Page::Catch?int(v.pageMs/50):0,point=v.checking,x=141-lean,bob=(v.animationMs/300)%2;
  int look=point>=0||v.distract?1:0;
  if(v.heard) { bang(x-13,40); box(x-9,41,3,2,INK); }  // beside her head: she heard the rustle
- oval(x+6,44,6,6,INK); oval(x+6,43,4,4,GREY); oval(x,53,10,12,INK); oval(x,52,8,10,SKIN);
- box(x-7,43,13,5,GREY); box(x-10,50,9,6,INK); box(x+1,50,8,6,INK);
+ oval(x+6,44,6,6,INK); oval(x+6,43,4,4,GRAY); oval(x,53,10,12,INK); oval(x,52,8,10,SKIN);
+ box(x-7,43,13,5,GRAY); box(x-10,50,9,6,INK); box(x+1,50,8,6,INK);
  box(x-8,51,5,3,CREAM); box(x+3,51,4,3,CREAM); box(x-1,52,3,1,INK);
  box(x-6-look,52,2,2,INK); box(x+3-look,52,2,2,INK); box(x-3,59,5,1,INK);
  box(x-10,64,22,27,INK); box(x-8,65,18,23,PURPLE); box(x-5,70,12,19,CREAM);
@@ -331,9 +331,9 @@ void coverSign(const View& v) {
   return;
  }
  const int bob=int(v.animationMs/200%2)*dir,tip=(dir<0?45:114)+bob;
- text(127,"FIND COVER",GREY,1,dir<0?86:75);
- for(int i=0;i<4;++i) box(tip-dir*i,130-i,1,2*i+1,GREY);  // the head, then the shaft
- box(dir<0?tip+4:tip-6,129,3,3,GREY);
+ text(127,"FIND COVER",GRAY,1,dir<0?86:75);
+ for(int i=0;i<4;++i) box(tip-dir*i,130-i,1,2*i+1,GRAY);  // the head, then the shaft
+ box(dir<0?tip+4:tip-6,129,3,3,GRAY);
 }
 void play(const View& v) {
  candyHud(v.got);

@@ -81,7 +81,7 @@ class Round {
   void begin();
   Question q_[STOPS] = {};
   uint8_t at_ = 0, clues_ = 1, misses_ = 0, dimmed_ = 0;
-  bool centred() const { return misses_ >= 2; }           // the map turned to the state: no more zooming
+  bool centered() const { return misses_ >= 2; }           // the map turned to the state: no more zooming
   bool looksCloser(const Near* near, int n, float off) const;
   int reach() const { return zoomed_ ? NEAR_ZOOMED_PX : NEAR_PX; }
   bool hunting_ = true, zoomed_ = false;

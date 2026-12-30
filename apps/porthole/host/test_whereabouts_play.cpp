@@ -293,7 +293,7 @@ static void keySlips(Kid& k) {   // what must not work the key, or work it wrong
     Near near[40];
     if (!e.near(x * 3 + 1, y * 3 + 1, CROWD_PX, near, 40)) { k.touch(x, y); k.lift(x, y); k.wait(200); }
   }
-  CHECK(k.r().centred() && k.g.globe().moving());
+  CHECK(k.r().centered() && k.g.globe().moving());
   k.tap(view::KEY); k.wait(1000);
   const Place& p = PLACES[k.r().now().place];
   CHECK(e.zoom() == CLOSE && apart({e.lon(), e.lat()}, p) < 1);
@@ -671,9 +671,9 @@ static void reading(Kid& k) {   // a long read of a clue is no idling, a trip go
   auto turned = [&](auto then) { const auto& e = k.g.globe().earth(); const earth::Earth::Geo was = {e.lon(), e.lat()}; then(); return e.lon() != was.lon || e.lat() != was.lat; };
   k.tap(view::CLUE_AGAIN); k.wait(16000);
   k.tap(view::RIGHT);
-  CHECK(!turned([&] { k.wait(3000); }) && !k.r().centred());
+  CHECK(!turned([&] { k.wait(3000); }) && !k.r().centered());
   k.wait(15000);
-  CHECK(k.r().centred() && k.r().misses() == 1);
+  CHECK(k.r().centered() && k.r().misses() == 1);
   k.wait(6000);
   k.tap(88, 86); k.wait(300);
   CHECK(!k.r().zoomed());

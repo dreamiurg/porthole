@@ -475,8 +475,8 @@ Input kidInput(Board& b, Kid& k) {
   return anyButton(b, false);   // news, the light screen, anything else: whatever it offers
 }
 int pickGame(Board& b) {
-  static const int FAVOURITES[] = {PETS, BISCUIT, CARDS, RALLY};
-  if (b.rng.pct(80)) return FAVOURITES[b.rng.below(4)];
+  static const int FAVORITES[] = {PETS, BISCUIT, CARDS, RALLY};
+  if (b.rng.pct(80)) return FAVORITES[b.rng.below(4)];
   return (int)b.rng.below(GAMES);
 }
 

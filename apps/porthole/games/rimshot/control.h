@@ -23,7 +23,7 @@ struct Feel {
   float handHold = 3.5f;     // higher hand gain amplifies tremor on a shallow tilt
   float tipNoise = 0.9f;     // degrees of tip that are tremor and sensor noise: a small tip's direction is less sure,
                              // so POINT holds within tipNoise / tip radians of where it is
-  float centre = 1.5f;       // neutral slack in degrees of physical tilt
+  float center = 1.5f;       // neutral slack in degrees of physical tilt
   float follow = 13;         // position response per second, independent of the frame rate
   float startSpeed = 7;      // rad/s on the first two waves
   float handGain = 6;        // hand: a 32 degree tip reaches the top on an open circle
@@ -70,7 +70,7 @@ class Steering {
     const bool wheel = grip_ == steer::WHEEL;
     const float turn = wheel ? steer::roll(g, neutral_) : steer::hand(g, neutral_).x;
     const float gain = wheel ? f.gain : f.handGain;
-    const float target = -copysignf(fmaxf(0, fabsf(turn) - f.centre), turn) * gain / steer::DEG;
+    const float target = -copysignf(fmaxf(0, fabsf(turn) - f.center), turn) * gain / steer::DEG;
     // Move along the open arc, even when crossing the guard would be shorter. Keep the
     // two ends distinguishable when the paddle can cover the very top from either side.
     const float limit = travel(wave_);

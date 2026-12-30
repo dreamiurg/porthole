@@ -96,8 +96,8 @@ def rimmed(grid):
 
 def header(source, box_w, box_h, palette, name):
     grid = rimmed(cells(Image.open(GAME / "art" / source).convert("RGB"), box_w, box_h, palette))
-    colours = sorted({c for row in grid for c in row if c != CLEAR})
-    index = {c: i for i, c in enumerate(colours)}
+    colors = sorted({c for row in grid for c in row if c != CLEAR})
+    index = {c: i for i, c in enumerate(colors)}
     data = ",".join(str(255 if c == CLEAR else index[c]) for row in grid for c in row)
     return "\n".join(
         [
@@ -106,7 +106,7 @@ def header(source, box_w, box_h, palette, name):
             "#include <stdint.h>",
             f"namespace pumpkin {{ namespace {name} {{",
             f"constexpr int W = {len(grid[0])}, H = {len(grid)};",
-            "constexpr uint32_t COLORS[] = {" + ",".join(f"0x{c:06x}" for c in colours) + "};",
+            "constexpr uint32_t COLORS[] = {" + ",".join(f"0x{c:06x}" for c in colors) + "};",
             "constexpr uint8_t CLEAR = 255;",
             f"constexpr uint8_t PX[] = {{{data}}};",
             f"}} }}  // namespace pumpkin::{name}",

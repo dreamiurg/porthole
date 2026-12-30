@@ -190,7 +190,7 @@ Verdict Round::tap(const Near* near, int n, float off) {
   if (!px) return Verdict::FOUND;   // right on it, however crowded it is there
   if (looksCloser(near, n, off)) { zoomed_ = true; return Verdict::ZOOM; }
   // Close is right beside water, or once the map brought it to the middle. Well inside another state it is that state.
-  if (px <= (centred() || !under(near, n) ? reach() : EDGE_PX)) return Verdict::FOUND;
+  if (px <= (centered() || !under(near, n) ? reach() : EDGE_PX)) return Verdict::FOUND;
   if (misses_ < 255) misses_++;
   if (misses_ == 1) return Verdict::NUDGE;
   zoomed_ = false;
@@ -199,7 +199,7 @@ Verdict Round::tap(const Near* near, int n, float off) {
 
 bool Round::looksCloser(const Near* near, int n, float off) const {
   const bool small = std::any_of(near, near + n, [](const Near& c) { return c.px <= CROWD_PX && isSmall(c.land); });
-  return small && !zoomed_ && !centred() && off <= REGION;
+  return small && !zoomed_ && !centered() && off <= REGION;
 }
 
 bool Round::near(const Near* near, int n, float off) const {

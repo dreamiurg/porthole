@@ -42,7 +42,7 @@ constexpr uint16_t LILAC = rgb888_to_565(0xb9809a), WOOD = rgb888_to_565(0x92574
 constexpr uint16_t ORANGE = rgb888_to_565(0xf58b32), RUST = rgb888_to_565(0xb74f30), GOLD = rgb888_to_565(0xffc875);
 constexpr uint16_t CREAM = rgb888_to_565(0xffedc2), SAGE = rgb888_to_565(0x87a878), GREEN = rgb888_to_565(0x49674d);
 constexpr uint16_t NIGHT = rgb888_to_565(0x263449), BLUE = rgb888_to_565(0x53637a), SKIN = rgb888_to_565(0xe6b79d);
-constexpr uint16_t GREY = rgb888_to_565(0xb6acb4), BEAM = rgb888_to_565(0x997752);
+constexpr uint16_t GRAY = rgb888_to_565(0xb6acb4), BEAM = rgb888_to_565(0x997752);
 constexpr uint16_t SKY = rgb888_to_565(0x9ad4e4);  // sweat drops
 namespace paint {
 void draw(const View& view);

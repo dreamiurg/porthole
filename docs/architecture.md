@@ -34,6 +34,9 @@ Everything is under `apps/porthole/`. `platform/` is the build base below it.
   the time when two games were firmware of their own.
 - **Arduino and board library headers stay in `firmware/`**, or the simulator could not build the rest.
 
+`tools/names.py`, a pre-commit hook and part of CI's static checks, holds **one word for each thing** in the whole
+repository. When a second word turns up in a name, rename it and add the pair to `WORDS` there.
+
 `make complexity` limits the size of a function.
 
 ## Rules only a reader can hold
@@ -41,6 +44,8 @@ Everything is under `apps/porthole/`. `platform/` is the build base below it.
 - **The device's services go through one table.** A game calls the radio, telemetry and the rest through `AppEnter::svc`,
   a plain C table with a version, never through a global. A test can then give each simulated board its own.
 - **`games/apps.h` is the only place that knows every game.** Anything else that needs a list of games asks the `App`.
+- **A new name takes the word already in use**, so look for one first. The check knows only the pairs that went
+  wrong before.
 - **`os/api/` is a shared interface.** What counts as a breaking change: `apps/porthole/os/api/README.md`.
 
 ## Where the reasons are

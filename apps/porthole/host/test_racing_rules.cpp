@@ -492,7 +492,7 @@ void proNoEasier() {
 // where the slow-down starts (-1 to 0: even 0.35% off the pace-setter's top hands it the race) and Industrial Ruins'
 // level 1, rung 7, the pace-setter's first Boost charge. A rung skipped a level (the old fade) made 19-20. Its own
 // seeds, apart from the ones the levels were tuned on.
-void neighbourLevels() {
+void neighborLevels() {
   for (int t = 0; t < TRACKS; t++) {
     int last = -1;
     printf("%-16s competent driver, wins/40 at levels -4..4:", TRACK[t].name);
@@ -596,7 +596,7 @@ int main() {
   staircase();
   modeBands();
   fairKit();
-  neighbourLevels();
+  neighborLevels();
   proNoEasier();
   puts("test_racing_rules: ok");
   return 0;

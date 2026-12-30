@@ -15,13 +15,13 @@ class Axis {
   static constexpr int SETTLE = 16, REST = 1000, AGREE_MV = 30;
   static constexpr int REST_LOW_MV = 800, REST_HIGH_MV = 2000;   // a stick held all the way over is not a centre
   static constexpr int REACH_MV = 750;                           // until both ends have been seen
-  bool ready() const { return centre_ > 0; }
+  bool ready() const { return center_ > 0; }
   float read(int mv) {   // -1..1, 0 until the centre is known
     settle(mv);
     if (!ready()) return 0;
-    low_ = std::max(low_, centre_ - mv);
-    high_ = std::max(high_, mv - centre_);
-    return std::clamp((float)(mv - centre_) / (float)std::max(REACH_MV, std::min(low_, high_)), -1.0f, 1.0f);
+    low_ = std::max(low_, center_ - mv);
+    high_ = std::max(high_, mv - center_);
+    return std::clamp((float)(mv - center_) / (float)std::max(REACH_MV, std::min(low_, high_)), -1.0f, 1.0f);
   }
 
  private:
@@ -33,10 +33,10 @@ class Axis {
     sum_ += mv; n_++;
     if (n_ != REST && (ready() || n_ != SETTLE)) return;
     const int at = sum_ / n_;
-    if (abs(at - centre_) > AGREE_MV) { centre_ = at; low_ = high_ = 0; }
+    if (abs(at - center_) > AGREE_MV) { center_ = at; low_ = high_ = 0; }
     n_ = sum_ = 0;
   }
-  int n_ = 0, sum_ = 0, first_ = 0, centre_ = 0, low_ = 0, high_ = 0;
+  int n_ = 0, sum_ = 0, first_ = 0, center_ = 0, low_ = 0, high_ = 0;
 };
 
 // Both axes with a round dead zone, so a slow diagonal is not pulled onto an axis, and a round edge.

@@ -167,7 +167,7 @@ void Round::ask(Mode mode, uint64_t from, uint32_t& seed) {
 }
 
 void Round::begin() {
-  clues_ = 1; misses_ = dimmed_ = 0; zoomed_ = centred_ = false;
+  clues_ = 1; misses_ = dimmed_ = 0; zoomed_ = centered_ = false;
   hunting_ = over() || now().way != Way::MYSTERY;
 }
 void Round::goOn(const Save& s) {
@@ -196,11 +196,11 @@ Verdict Round::tap(const Near* near, int n, float off) {
   if (over() || !hunting_) return Verdict::NOTHING;
   const int crowd = (int)std::count_if(near, near + n, [](const Near& c) { return c.px <= CROWD_PX; });
   const int px = gap(near, n);
-  if (px && crowd >= CROWD && !zoomed_ && !(centred_ && on(near, n)) && off <= REGION) { zoomed_ = true; return Verdict::ZOOM; }
+  if (px && crowd >= CROWD && !zoomed_ && !(centered_ && on(near, n)) && off <= REGION) { zoomed_ = true; return Verdict::ZOOM; }
   if (on(near, n)) return Verdict::FOUND;
   if (misses_ < 255) misses_++;
   if (misses_ == 1) return Verdict::NUDGE;
-  centre();
+  center();
   return misses_ == 2 ? Verdict::TURN : Verdict::GLOW;
 }
 

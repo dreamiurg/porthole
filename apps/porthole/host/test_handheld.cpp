@@ -22,7 +22,7 @@ static void stick() {
   CHECK(a.read(2400) > 0.8f && a.read(1650) == 0);
 }
 
-static void centre() {
+static void center() {
   Axis held;   // pushed over at power-on: no centre until it is let go
   for (int i = 0; i < 100; i++) CHECK(held.read(2500) == 0 && !held.ready());
   for (int i = 0; i < 100; i++) CHECK(held.read(i & 1 ? 1000 : 1900) == 0 && !held.ready());   // moving
@@ -168,6 +168,6 @@ static void games() {
 }
 
 int main() {
-  stick(); centre(); shaping(); frame(); comesAndTalks(); unplugged(); restsFirst(); tilts(); games();
+  stick(); center(); shaping(); frame(); comesAndTalks(); unplugged(); restsFirst(); tilts(); games();
   printf("handheld: %d checks\n", checks);
 }

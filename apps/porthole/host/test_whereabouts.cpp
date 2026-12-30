@@ -84,7 +84,7 @@ static void keyed() {   // the key costs nothing, and a crowd beside the place z
   again.zoom(true);
   CHECK(again.tap(on, 2) == Verdict::FOUND && !again.misses());
   miss(again); miss(again);
-  CHECK(again.centred() && !again.zoomed() && again.tap(beside, 3) == Verdict::ZOOM && again.misses() == 2);
+  CHECK(again.centered() && !again.zoomed() && again.tap(beside, 3) == Verdict::ZOOM && again.misses() == 2);
 }
 
 static void compass() {

@@ -60,7 +60,7 @@ BACKDROPS = (("BG0", "bg_desert.png"), ("BG1", "bg_industrial.png"), ("BG2", "bg
 BACKDROP_W = 320  # 640 panel px at 2x; the game mirrors it to tile
 HAZE = (0xF6D9A8, 0xFFA040, 0xD8ECFF, 0x4A2482)  # the air each track fades into: sand haze, then its low sky (art.py)
 HAZE_PCT = (28, 12, 16, 28)  # how far each backdrop is pulled toward its haze: less where the haze is a strong colour
-TRACK_COLOURS, KIT_COLOURS = 64, 128  # palette sizes: a track's scenery; the cars (twelve paints), pickups, clouds
+TRACK_COLORS, KIT_COLORS = 64, 128  # palette sizes: a track's scenery; the cars (twelve paints), pickups, clouds
 RIVAL_HUES = (0.60, 0.13, 0.33)  # blue, gold, green
 # The kid's paints (garage.h PAINT_NAME order; Red is CAR0): the same body recolor as the rivals, by
 # (hue, saturation scale, lightness scale, lightness lift). Blue and Gold are the rivals' own hues (that rival then
@@ -312,8 +312,8 @@ def pictures():
     tracks = []
     for i, (_, source) in enumerate(BACKDROPS):
         group = {f"BG{i}": backdrop(source, HAZE[i], HAZE_PCT[i]), **{n: raw[n] for n in TRACK_PICS[i]}}
-        tracks.append(snap(group, TRACK_COLOURS))
-    return (*snap(kit, KIT_COLOURS, keep), tracks)
+        tracks.append(snap(group, TRACK_COLORS))
+    return (*snap(kit, KIT_COLORS, keep), tracks)
 
 
 def skyline(i):
@@ -347,12 +347,12 @@ def header():
         for name in TRACK_PICS[i]:
             lines += emit(name, rows[name], f"PAL_TRACK{i}")
 
-    def colours(name):
+    def colors(name):
         return [[None if p == 0 else kit_palette[p - 1] for p in row] for row in kit[name]]
 
     for s in FRAME_SUFFIX:
         for name, shape in STRIPES:
-            lines += emit_mask(f"STRIPE_{name}{s}", mask(colours(f"CAR0{s}"), shape, colours("CAR0")))
+            lines += emit_mask(f"STRIPE_{name}{s}", mask(colors(f"CAR0{s}"), shape, colors("CAR0")))
 
     def table(f):
         return "{" + ", ".join(f(s) for s in FRAME_SUFFIX) + "}"

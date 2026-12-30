@@ -135,7 +135,7 @@ def tilt_deg(f: tuple[int, int, int], f0: tuple[int, int, int]) -> float:
     return math.degrees(math.acos(max(-1.0, min(1.0, dot / n)))) if n else 0.0
 
 
-def steer_colour(s: float) -> tuple[int, int, int]:
+def steer_color(s: float) -> tuple[int, int, int]:
     """Left blue, straight white, right red, by how hard."""
     k = min(1.0, abs(s))
     return (255, int(255 * (1 - k)), int(255 * (1 - k))) if s > 0 else (int(255 * (1 - k)), int(255 * (1 - k)), 255)
@@ -149,7 +149,7 @@ def draw(r: Round, out: Path) -> None:
     d = ImageDraw.Draw(img)
     d.ellipse((240 - 224, 240 - 224, 240 + 224, 240 + 224), outline=(60, 120, 140), width=2)
     for p, q in zip(r.frames, r.frames[1:], strict=False):
-        d.line((p.x, p.y, q.x, q.y), fill=steer_colour(q.steer), width=3)
+        d.line((p.x, p.y, q.x, q.y), fill=steer_color(q.steer), width=3)
     for fr in r.frames:
         for m in fr.marks:
             if m == "tried":

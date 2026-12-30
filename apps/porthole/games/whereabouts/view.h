@@ -9,7 +9,7 @@
 namespace whereabouts::view {
 constexpr uint16_t NAVY = rgb888_to_565(0x12243f), CREAM = rgb888_to_565(0xfff6e0), WHITE = rgb888_to_565(0xffffff);
 constexpr uint16_t SUN = rgb888_to_565(0xffd23f), GOLD = rgb888_to_565(0xf2a900), CORAL = rgb888_to_565(0xf26a4b);
-constexpr uint16_t MINT = rgb888_to_565(0x7fdcc4), SLATE = rgb888_to_565(0x3c5476), GREY = rgb888_to_565(0xb9c3cf);
+constexpr uint16_t MINT = rgb888_to_565(0x7fdcc4), SLATE = rgb888_to_565(0x3c5476), GRAY = rgb888_to_565(0xb9c3cf);
 
 struct Label { const char* text; uint16_t fill; };
 struct Flags {                                           // the last ones unpacked; Game keeps them, in PSRAM
