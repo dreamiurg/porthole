@@ -20,7 +20,7 @@ SPELLING = {"colour": "color", "grey": "gray", "centre": "center", "centred": "c
 WORDS = (
     ("", SPELLING),
     ("apps/porthole/games/goldwake/", {"clash": "battle"}),
-    ("apps/porthole/games/lemon-lane/", {"customer": "guest", "visitor": "guest"}),
+    *((f, {"customer": "guest", "visitor": "guest"}) for f in ("apps/porthole/games/lemon-lane/", "apps/porthole/host/lemon", "apps/porthole/host/test_lemon")),
     ("apps/porthole/host/test_chaos", {"rally": "racing"}),  # the folder's word; Rally is its name on the screen
 )
 SOURCES = {".h", ".cpp", ".inc", ".py", ".js", ".mjs"}
