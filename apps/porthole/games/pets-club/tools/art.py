@@ -1059,6 +1059,101 @@ DrrDLLLGGGGD...
 .DrrDDSDDSD....
 ..DDD.SS.SS....
 """,
+    "PARROT_CHATTERBOX_IDLE": """
+....DDDDD......
+...DccyyyD.....
+..DcyyyyyyD....
+..DgyyyywkDD...
+..DgyyyykkooD..
+..DggyyyyyDooD.
+..DggyyyyOODoD.
+.DgggyyyOOODD..
+.DgLLLLLLLLGD..
+DgLBBBLLLLLGGD.
+DgLBBBBLLLLGGD.
+DgLBBBnLLLGGGD.
+DrDLBnnLLLGGGD.
+DrrDLnnLLGGGD..
+DrrDGGnGGGGDD..
+.DrrDDSDDSDD...
+..DDD.SS.SS....
+""",
+    "PARROT_CHATTERBOX_TALK": """
+....DDDDD......
+...DccyyyD.....
+..DcyyyyyyD....
+..DgyyyywkDDD..
+..DgyyyykkoooD.
+..DggyyyyyDDoD.
+..DggyyyyOrrDD.
+.DgggyyyOODooD.
+.DgLLLLLLLLGD..
+DgLBBBLLLLLGGD.
+DgLBBBBLLLLGGD.
+DgLBBBnLLLGGGD.
+DrDLBnnLLLGGGD.
+DrrDLnnLLGGGD..
+DrrDGGnGGGGDD..
+.DrrDDSDDSDD...
+..DDD.SS.SS....
+""",
+    "PARROT_CHATTERBOX_FLAP": """
+DD.DDDDDD......
+DBDBDcyyyD.....
+DBnBDyyyyyD....
+DBnBDyyywkDD...
+DBnBDyyykkooD..
+.DBnBDyyyyDooD.
+.DBnBDyyyOODoD.
+..DBnBDyOOODD..
+..DDBBLLLLLGD..
+.DgLDDLLLLLGGD.
+DgLLLLLLLLLGGD.
+DgLLLLLLLLGGGD.
+DrDLLLLLLLGGGD.
+DrrDLLLLLGGGD..
+DrrDGGGGGGGDD..
+.DrrDDSDDSDD...
+..DDD.SS.SS....
+""",
+    "PARROT_CHATTERBOX_TILT": """
+......DDDD.....
+....DDcyyyD....
+...DccyyyyyD...
+..DgcyyyyywkD..
+..DgyyyyyykkDD.
+..DggyyyyyyyooD
+..DggyyyyOOOooD
+.DgggyyyOOODoD.
+.DgLLLLLLLLGD..
+DgLBBBLLLLLGGD.
+DgLBBBBLLLLGGD.
+DgLBBBnLLLGGGD.
+DrDLBnnLLLGGGD.
+DrrDLnnLLGGGD..
+DrrDGGnGGGGDD..
+.DrrDDSDDSDD...
+..DDD.SS.SS....
+""",
+    "PARROT_CHATTERBOX_SLEEP": """
+...............
+...............
+....DDDDD......
+...DccyyyD.....
+..DcyyyyyyD....
+..DgyyyDDyDD...
+..DggyyyyyDooD.
+.DgggyyyOODoD..
+.DgLLLLLLLLGD..
+DgLBBBLLLLLGGD.
+DgLBBBBLLLLGGD.
+DgLBBBnLLLGGGD.
+DrDLBnnLLLGGGD.
+DrrDLnnLLGGGD..
+DrrDGGnGGGGDD..
+.DrrDDSDDSDD...
+..DDD.SS.SS....
+""",
     # "Find it" word pictures for the parrot's Ukrainian words, at most 12x12 each (24x24 on the glass at 2x), and the
     # parrot's sunflower seed. Same style as the other icons: dark-brown outline, light from the top left.
     "WORD_WINDOW": """
@@ -2024,7 +2119,7 @@ def preview(frames, icons):
         return
     rows = len(BREEDS) * len(SIZE_ORDER)
     W, hat_top = len(POSES) * CELL_W, rows * CELL_H
-    img = Image.new("RGB", (W * SHEET_SCALE, (hat_top + len(BREEDS) * HAT_CELL_H + 74) * SHEET_SCALE), (0x60, 0x80, 0x60))
+    img = Image.new("RGB", (W * SHEET_SCALE, (hat_top + len(BREEDS) * HAT_CELL_H + 108) * SHEET_SCALE), (0x60, 0x80, 0x60))
     px, pal = img.load(), palette()
     for (br, sz, pose), (im, parts) in frames.items():
         bi, si = list(BREEDS).index(br), SIZE_ORDER.index(sz)

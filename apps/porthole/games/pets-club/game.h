@@ -118,15 +118,19 @@ class Game final : public App {
   bool parrotUnread_ = false;   // a record this build cannot read: left alone, and no egg comes
   uint8_t parrotAct_ = parrot::IDLE; uint32_t parrotActUntil_ = 0, nextParrotMs_ = 0;   // the room's parrot: a pose for a while
   uint8_t hatchPhase_ = 0; uint32_t hatchMs_ = 0;   // the parrot screen's hatching: 0 waiting, 1 cracking, 2 out
-  // what the parrot says: a word (count times, the chick's twice) or a line; flipped shows its English
+  // what the parrot says: a word (count times, the chick's twice), a line or one it made up; flipped shows its English
   struct Say {
     int8_t word = -1, line = -1, count = 1; bool flip = false; uint32_t until = 0; char name[16] = {};
+    parrot::Made made = {}; bool kept = false;   // kept: it once got a seed, and shows one
     char ln[2][40] = {}; uint8_t n = 0, w = 0;   // the text wrapped (sayLayout)
   };
   Say say_{};
   int8_t pendingWord_ = -1;     // said once the room is clear: back from the screen a room thing opened, or after its toast
   uint8_t scenes_ = 0; uint32_t nextSceneMs_ = 0;   // the room's parrot scenes this visit
-  int8_t lastLine_ = -1; uint32_t seedUntil_ = 0;   // the parrot screen: a seed for the line just said
+  int8_t lastLine_ = -1; uint32_t seedUntil_ = 0, seedGivenMs_ = 0, spokeMs_ = 0;   // the parrot screen: a seed for the line just said
+  parrot::Made lastMade_ = {}; const char* lastKind_ = "";   // the made-up line it was, and its kind for telemetry
+  uint64_t saidPatterns_ = 0; bool roomMade_ = false, helloed_ = false;   // the made-up lines said this visit (parrot::makeLine); the room had one
+  uint8_t keptIn_ = 0;   // the line that just got a seed comes back as the keptIn_-th made-up one from here; 0 none waits
   int8_t find_[parrot::ROUND] = {}; int8_t findOpt_[3] = {}; uint8_t findAt_ = 0, findRight_ = 0, findFirst_ = 0;   // findFirst_: a bit per word found first try
   bool missed_ = false;   // this prompt (Find it, Tell the dog) already had a wrong pick
   int8_t findWiggle_ = -1, findGot_ = -1; uint32_t findMs_ = 0;   // Find it: the round and this word
@@ -273,16 +277,18 @@ class Game final : public App {
   void drawRoomParrot();
   bool parrotTapped();   // the room's swing: true when it opened the parrot's screen
   void openEggGift(); void drawEggGift();
-  void updateParrot(); void drawParrot(); void updateHatch(); void drawHatch(); void drawEggCard();
+  void updateParrot(); void giveParrotSeed(uint16_t today); void tapInfo(); bool helloDue() const; void drawParrot(); void updateHatch(); void drawHatch(); void drawEggCard();
   void nameParrot();
   ui::Box roomBubble() const; void roomSayFlip();
   ui::Box bubbleBox(int cx, int top) const;
   bool saying() const; void sayText(char* out, size_t n) const; void sayLayout(); void flipSay();
-  static constexpr uint32_t SAY_MS = 5000;
+  static constexpr uint32_t SAY_MS = 5000, MADE_MS = 12000;   // a made-up line is a sentence or two to read
+  uint32_t sayMs() const { return say_.made.pattern ? MADE_MS : SAY_MS; }
   void parrotSay(int word, int count = 0, uint32_t holdMs = SAY_MS); void parrotLine(int line, const char* name = nullptr);
-  void parrotScenes(); void parrotNames(int word);
+  void parrotScenes(); bool madeScene(); bool trickScene(); void parrotNames(int word);
   void drawBubble(int cx, int top, int tipX);
-  void parrotTalk(); void startFind(); void updateUnnamed(); void tellDogOrSay(); void drawFindDots(int y); bool seedShown() const; void nextFind(); void updateFind(); void drawFind(); void drawWordPic(int w, int cx, int cy);
+  void parrotTalk(); const char* sayKnown(); const char* sayMade(); bool newLine(parrot::Made& m); void parrotGrew(int before); void parrotGoal(char* out, size_t n) const;
+  void startFind(); void updateUnnamed(); void tellDogOrSay(); void drawFindDots(int y); bool seedShown() const; void nextFind(); void updateFind(); void drawFind(); void drawWordPic(int w, int cx, int cy);
   void openWords();   // the words list, at the first word not learned yet
   void startTellDog(); void nextTellDog(); void updateTellDog(); void drawTellDog(); void updateParrotWords(); void drawParrotWords();
   void wordRight(int w);

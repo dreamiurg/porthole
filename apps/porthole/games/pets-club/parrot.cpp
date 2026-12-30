@@ -1,4 +1,5 @@
 #include "parrot.h"
+#include <stdio.h>
 #include <string.h>
 #include <save.h>   // not "save.h": a game may have its own
 #include "utf8.h"
@@ -107,6 +108,76 @@ int pickLine(const Save& p, uint32_t r) {
     if (at < 0) return l;
   }
   return -1;
+}
+char slotOf(int pattern, int i) {
+  for (const char* c = PATTERNS[pattern - 1]; *c; c++) if (*c == '{' && i-- == 0) return c[1];
+  return 0;
+}
+bool slotTakes(char slot, int w) {
+  const Theme t = WORDS[w].theme;
+  switch (slot) {
+    case 'A': return w == W_DOG || (w != W_PARROT && (t == TH_ANIMAL || t == TH_ANIMAL2));
+    case 'F': return t == TH_FOOD;
+    case 'C': return t == TH_CLOTHES;
+    case 'B': return t == TH_BODY;
+    case 'O': return t == TH_OUTSIDE;
+    case 'T': return t == TH_THING || (t == TH_ROOM && w != W_DOG);
+    case 'G': return t == TH_GOING;
+  }
+  return false;
+}
+static int fill(const Save& p, char slot, uint32_t r) {   // a learned word for the slot; -1 none
+  int8_t pool[NUM_WORDS]; int m = 0;
+  for (int w = 0; w < NUM_WORDS; w++) if (learned(p, w) && slotTakes(slot, w)) pool[m++] = (int8_t)w;
+  return m ? pool[r % (uint32_t)m] : -1;
+}
+bool makeLine(const Save& p, uint32_t r, uint64_t& said, Made& out) {
+  if (!r) r = 0x9E3779B9;
+  uint8_t can[NUM_PATTERNS]; int all = 0, left = 0;   // those not said yet first
+  for (int i = 1; i <= NUM_PATTERNS; i++) {
+    bool ok = true;
+    for (int s = 0; const char k = slotOf(i, s); s++) ok &= fill(p, k, 0) >= 0;
+    if (!ok) continue;
+    can[all++] = (uint8_t)i;
+    if (!(said & saidBit({(uint8_t)i, {0, 0}}))) { can[all - 1] = can[left]; can[left++] = (uint8_t)i; }
+  }
+  if (!all) return false;
+  if (!left) { said = 0; left = all; }
+  out = {can[next(r) % (uint32_t)left], {0, 0}};
+  for (int s = 0; const char k = slotOf(out.pattern, s); s++) out.word[s] = (uint8_t)fill(p, k, next(r));
+  return true;
+}
+void madeText(const Made& m, bool english, char* out, size_t n) {
+  size_t at = 0; int s = 0;
+  auto put = [&](const char* t) { at += (size_t)snprintf(out + at, n - at, "%s", t); if (at >= n) at = n - 1; };
+  out[0] = 0;
+  for (const char* c = PATTERNS[m.pattern - 1]; *c; c++) {
+    if (*c != '{') { const char one[2] = {*c, 0}; put(one); continue; }
+    const Word& w = WORDS[m.word[s++]];
+    const bool a = at >= 2 && out[at - 1] == ' ' && (out[at - 2] == 'a' || out[at - 2] == 'A') && (at == 2 || out[at - 3] == ' ');
+    if (english && a && strchr("aeiou", w.en[0])) { at--; put("n "); }
+    put(english ? w.en : w.uk);
+    c += 2;   // past the slot's letter and brace
+  }
+}
+void keep(Save& p, const Made& m) {
+  int at = 0;
+  while (at < KEPT - 1 && memcmp(&p.kept[at], &m, sizeof m)) at++;
+  memmove(&p.kept[1], &p.kept[0], (size_t)at * sizeof m);
+  p.kept[0] = m;
+}
+static bool known(const Made& m) {   // whole, and of this build's patterns and words
+  if (!m.pattern || m.pattern > NUM_PATTERNS) return false;
+  for (int s = 0; const char k = slotOf(m.pattern, s); s++) if (m.word[s] >= NUM_WORDS || !slotTakes(k, m.word[s])) return false;
+  return true;
+}
+bool pickKept(const Save& p, uint32_t r, Made& out) {
+  uint32_t n = 0;
+  for (const Made& m : p.kept) n += known(m);
+  if (!n) return false;
+  r %= n;
+  for (const Made& m : p.kept) if (known(m) && r-- == 0) { out = m; return true; }
+  return false;
 }
 bool giveSeed(Save& p, int line, uint16_t today) {
   if (seedsLeft(p, today) <= 0) return false;

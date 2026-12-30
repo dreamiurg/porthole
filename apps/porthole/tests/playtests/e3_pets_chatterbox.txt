@@ -1,0 +1,159 @@
+# Pets Club's parrot at 50 learned words: it grows the first time its room opens, makes up silly lines from the words the
+# kid knows, and a line that gets a seed comes back soon and is kept over a restart. Its page says how far it is, and a
+# Find it round with no star left today says so.
+newgame Sam Biscuit
+wait 2400
+dbg young
+dbg words 41
+tap 53 48
+wait 600
+expect-screen parrot
+expect look=2
+snap 00_goal
+ui-check goal
+dbg words 60
+tap 80 12
+wait 300
+expect-screen home
+expect look=3
+snap 01_grew
+ui-check grew
+wait 9000
+tap 53 48
+wait 600
+snap 02_words_learned
+ui-check words-learned
+# a made-up line, in English on a tap, then a seed for it
+tap 80 64
+wait 500
+expect made=53
+expect say=Don't sit on the яблуко!
+snap 03_made
+ui-check made
+tap 80 95
+wait 300
+expect say=Don't sit on the apple!
+snap 04_made_english
+ui-check made-english
+tap 124 123
+wait 500
+expect kept=53,0,0,0
+expect seeds=4
+# the second made-up line after the seed is that line, with a seed on its bubble
+repeat 3
+wait 13000
+tap 80 64
+wait 500
+end
+expect made=53
+snap 05_kept
+ui-check kept
+reboot
+wait 1500
+tap 64 106
+wait 1500
+app pets-club
+wait 2400
+tap 80 80
+wait 6000
+tap 53 48
+wait 600
+expect-screen parrot
+expect kept=53,0,0,0
+expect look=3
+# rounds until the day's stars are used up
+tap 47 122
+wait 700
+repeat 11
+tap 36 94
+wait 300
+tap 80 94
+wait 300
+tap 124 94
+wait 1000
+tap 36 94
+wait 300
+tap 80 94
+wait 300
+tap 124 94
+wait 1000
+tap 36 94
+wait 300
+tap 80 94
+wait 300
+tap 124 94
+wait 1000
+tap 36 94
+wait 300
+tap 80 94
+wait 300
+tap 124 94
+wait 1000
+tap 36 94
+wait 300
+tap 80 94
+wait 300
+tap 124 94
+wait 1000
+tap 36 94
+wait 300
+tap 80 94
+wait 300
+tap 124 94
+wait 1000
+expect find_at=6
+tap 80 129
+wait 700
+end
+repeat 6
+tap 36 94
+wait 300
+tap 80 94
+wait 300
+tap 124 94
+wait 1000
+end
+expect find_at=6
+snap 06_no_star_left
+ui-check round-end
+# leaving the page takes the seed with it; a late tap on the bubble that just closed opens nothing, a moment later the list
+tap 80 12
+wait 500
+expect-screen parrot
+tap 80 64
+wait 300
+tap 80 12
+wait 500
+expect-screen home
+tap 53 48
+wait 600
+expect-screen parrot
+tap 124 123
+wait 300
+expect seeds=4
+tap 80 64
+wait 12100
+expect made=0
+tap 80 95
+wait 300
+expect-screen parrot
+wait 700
+tap 80 95
+wait 300
+expect-screen parrot_words
+wait 700
+tap 80 12
+wait 500
+expect-screen parrot
+# a grown-up parrot says hello to the dog once a visit
+repeat 7
+tap 80 64
+wait 300
+end
+expect say=Привіт, Biscuit!
+repeat 30
+tap 80 64
+wait 300
+expect say!=Привіт, Biscuit!
+end
+sheet pets_chatterbox

@@ -57,6 +57,7 @@ constexpr NewsEntry NEWS[] = {
     {20814, shell::NEWS_BIG, false, "lemon", "replay", "Beat your score!"},   // 2026-12-27 lemon-lane
     {20816, shell::NEWS_GAME, false, "goldwake", "", "Sail for gold!"},   // 2026-12-29 goldwake
     {20817, shell::NEWS_NEW, false, "crago", "", "New parrot words!"},   // 2026-12-30 pets-club
+    {20817, shell::NEWS_BIG, false, "crago", "", "50 words? Silly lines!"},   // 2026-12-30 pets-club
 };
 constexpr int NEWS_COUNT = sizeof NEWS / sizeof NEWS[0];
 }  // namespace shell

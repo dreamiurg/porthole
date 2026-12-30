@@ -33,6 +33,9 @@ An old dog can retire to a farm so a kid can raise another, and only when the ki
   was one more thing to read. A miss does not show the answer; the kid tries again, and only the first try counts.
 - **The parrot speaks only words its kid can learn.** It names the thing that was tapped, then shows the English. A word
   is learned after being right on three different days. It has no needs and is never disappointed.
+- **At 50 learned words the parrot makes up silly lines**, English sentences with the kid's own Ukrainian words in them.
+  Only nouns go in, as they stand in the list, because other words would need endings. Chance picks them: lines picked by
+  a small language model were no funnier in a blind comparison. A seed keeps a line, so the kid decides what comes back.
 
 ## Books
 
