@@ -82,12 +82,11 @@ void pickRound(const Save& p, uint16_t today, uint32_t r, int8_t* out, int n) {
   take([&](int w) { return counts(p, w, today); });                                    // more new ones
   take([](int) { return true; });                                                      // right today already
 }
-static bool alike(int a, int b) { return (a == W_BLUE && b == W_BLACK) || (a == W_BLACK && b == W_BLUE); }
 void pickOthers(int w, uint32_t a, uint32_t b, int8_t out[2]) {
   for (int k = 0; k < 2; k++) {
     int8_t pool[8]; int m = 0;
     for (int o = 0; o < NUM_WORDS; o++) {
-      if (o == w || WORDS[o].theme != WORDS[w].theme || alike(o, w) || (k && (o == out[0] || alike(o, out[0])))) continue;
+      if (o == w || WORDS[o].theme != WORDS[w].theme || (k && o == out[0])) continue;
       pool[m++] = (int8_t)o;
     }
     out[k] = pool[(k ? b : a) % (uint32_t)m];

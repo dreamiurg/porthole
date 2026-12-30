@@ -95,8 +95,7 @@ bool moreTomorrow(const Save& p, uint16_t today);
 // learned, learned, more new ones), and only then those already right today. `r` seeds the order.
 // Fills out[0..n) with distinct word ids.
 void pickRound(const Save& p, uint16_t today, uint32_t r, int8_t* out, int n);
-// The two pictures beside word w's: others of its theme, picked by a and b. Blue and black never meet, as the deep blue
-// is nearly black in the night colours.
+// The two pictures beside word w's: others of its theme, picked by a and b.
 void pickOthers(int w, uint32_t a, uint32_t b, int8_t out[2]);
 // A line the parrot may say now: every word it needs learned.
 bool lineKnown(const Save& p, int line);
