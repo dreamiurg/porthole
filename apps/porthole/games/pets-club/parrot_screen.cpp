@@ -354,6 +354,14 @@ static const PackedSprite* const WORD_ART[parrot::NUM_WORDS] = {
   nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,   // the dog's commands: no pictures
   &SPR_BONE, &SPR_COOKIE, &SPR_CAKE, &SPR_WORD_APPLE, &SPR_WORD_CARROT, &SPR_WORD_MILK, &SPR_WORD_CHEESE, &SPR_WORD_FISH,
   &SPR_WORD_CAT, &SPR_WORD_MOUSE, &SPR_WORD_FROG, &SPR_WORD_DUCK, &SPR_PARROT_YOUNG_IDLE, &SPR_BEE, &SPR_BUTTERFLY0, &SPR_SQUIRREL,
+  nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,   // colours: a splash
+  nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,   // numbers: dots
+  &SPR_WORD_HAT, &SPR_WORD_SCARF, &SPR_WORD_SHIRT, &SPR_WORD_PANTS, &SPR_WORD_DRESS, &SPR_WORD_SOCK, &SPR_WORD_BOOT, &SPR_WORD_MITTEN,
+  &SPR_WORD_HEAD, &SPR_WORD_EYE, &SPR_WORD_EAR, &SPR_WORD_NOSE, &SPR_WORD_MOUTH, &SPR_WORD_HAND, &SPR_WORD_LEG, &SPR_WORD_TAIL,
+  &SPR_WORD_SUN, &SPR_WORD_MOON, &SPR_WORD_STAR, &SPR_WORD_CLOUD, &SPR_WORD_RAIN, &SPR_WORD_SNOW, &SPR_WORD_TREE, &SPR_WORD_FLOWER,
+  &SPR_WORD_BOOK, &SPR_WORD_TABLE, &SPR_WORD_CHAIR, &SPR_WORD_BED, &SPR_WORD_KEY, &SPR_WORD_CLOCK, &SPR_WORD_UMBRELLA, &SPR_WORD_PRESENT,
+  &SPR_WORD_CAR, &SPR_WORD_BUS, &SPR_WORD_TRAIN, &SPR_WORD_PLANE, &SPR_WORD_BOAT, &SPR_WORD_BIKE, &SPR_WORD_ROCKET, &SPR_WORD_TRACTOR,
+  &SPR_WORD_COW, &SPR_WORD_HORSE, &SPR_WORD_PIG, &SPR_WORD_HEN, &SPR_WORD_SHEEP, &SPR_WORD_RABBIT, &SPR_WORD_BEAR, &SPR_WORD_FOX,
 };
 static const uint8_t WORD_COLOR[8] = {C_RED, C_BLUE, C_YELLOW, C_GREEN, C_WHITE, C_BLACK, C_PINK, C_ORANGE};
 static void drawCount(int n, int cx, int cy) {   // that many dots, in rows of four

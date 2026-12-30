@@ -338,3 +338,9 @@ date = "2026-12-29"
 game = "goldwake"
 size = "game"
 text = "Sail for gold!"
+
+[[news]]
+date = "2026-12-30"
+game = "pets-club"
+size = "new"
+text = "New parrot words!"
