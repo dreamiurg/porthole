@@ -1510,18 +1510,18 @@ DddddddddddD
 ...B..B..B..
 """,
     "WORD_SNOW": """
-....DDDD....
-..DDwwwwDD..
-.DwwwwwwwwD.
-DwwwwwwwwllD
-.DDDDDDDDDD.
-..w....w....
-.www..www..w
-..w....w..ww
-....w......w
-.w.www..w...
-wDDDwDDDwDDD
-wwwwwwwwwwww
+.....B......
+...B.B.B....
+.B..BBB..B..
+..B..B..B...
+.BBB.B.BBB..
+....BBB.....
+BBBBBwBBBBB.
+....BBB.....
+.BBB.B.BBB..
+..B..B..B...
+.B..BBB..B..
+...B.B.B....
 """,
     "WORD_TREE": """
 ...DDDDDD...
@@ -1683,18 +1683,18 @@ DDkkDDDkkDDD
 ..DD...DD...
 """,
     "WORD_TRAIN": """
-.DDDDD..DDD.
-.DrrrD..DkD.
-..DwwD..DkD.
-..DwwDDDDkDD
-..DwwDggggGD
-..DrrDggggGD
-..DrrDgggGGD
-..DrrDGGGGGD
-.DyyyyyyyyyD
-.DDDDDDDDDDD
-.DkkDDkkDkkD
-..DD..DD.DD.
+...www......
+.wwwwww.....
+..wwDDD.....
+....DkD.DDDD
+....DkD.DBBD
+.DDDDDDDDssD
+DBBBBBBBDssD
+DBBBBBBBBBBD
+DBBBBBBBBBBD
+DyyyyyyyyyyD
+DDkkDkkDkkDD
+..kk.kk.kk..
 """,
     "WORD_PLANE": """
 .....DD.....
