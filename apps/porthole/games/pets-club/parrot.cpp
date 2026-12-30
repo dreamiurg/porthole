@@ -30,13 +30,19 @@ int learningCount(const Save& p) {
   for (int w = 0; w < NUM_WORDS; w++) n += hits(p, w) && !learned(p, w);
   return n;
 }
+int firstToLearn(const Save& p) {
+  int command = 0;
+  for (int w = NUM_WORDS - 1; w >= 0; w--) if (!learned(p, w) && WORDS[w].theme == TH_COMMAND) command = w;
+  for (int w = 0; w < NUM_WORDS; w++) if (!learned(p, w) && WORDS[w].theme != TH_COMMAND) return w;
+  return command;
+}
 void grow(Save& p) {
   const Look l = lookFor(learnedCount(p));
   if (p.hatched && l > p.look) p.look = l;
 }
 bool right(Save& p, int w, uint32_t now) {
   const uint16_t d = today(now);
-  if (w < 0 || w >= NUM_WORDS || (lastDay(p, w) && !os::newDay(d, lastDay(p, w)))) return false;
+  if (w < 0 || w >= NUM_WORDS || !counts(p, w, d)) return false;
   const bool was = learned(p, w);
   if (hits(p, w) < 15) hits(p, w)++;
   lastDay(p, w) = d;
@@ -52,6 +58,15 @@ bool due(const Save& p, int w, uint16_t today) {
   const int h = hits(p, w) < (int)sizeof DUE_DAYS ? hits(p, w) : (int)sizeof DUE_DAYS - 1;
   return today - lastDay(p, w) >= DUE_DAYS[h];
 }
+bool moreTomorrow(const Save& p, uint16_t today) {
+  bool some = false;
+  for (int w = 0; w < NUM_WORDS; w++) {
+    if (WORDS[w].theme == TH_COMMAND || learned(p, w)) continue;
+    if (counts(p, w, today)) return false;
+    some = true;
+  }
+  return some;
+}
 static uint32_t next(uint32_t& r) { r ^= r << 13; r ^= r >> 17; r ^= r << 5; return r; }
 void pickRound(const Save& p, uint16_t today, uint32_t r, int8_t* out, int n) {
   if (!r) r = 0x9E3779B9;
@@ -62,9 +77,10 @@ void pickRound(const Save& p, uint16_t today, uint32_t r, int8_t* out, int n) {
   auto take = [&](auto want) { for (int i = 0; i < m && k < n; i++) if (order[i] >= 0 && want(order[i])) { out[k++] = order[i]; order[i] = -1; } };
   take([&](int w) { return due(p, w, today); });
   take([&](int w) { return !hits(p, w) && fresh++ < 3; });
-  take([&](int w) { return hits(p, w) && !learned(p, w); });   // still being learned
-  take([&](int w) { return hits(p, w) != 0; });                // learned, for practice
-  take([](int) { return true; });                             // a short pack: more new ones
+  take([&](int w) { return counts(p, w, today) && hits(p, w) && !learned(p, w); });   // still being learned
+  take([&](int w) { return counts(p, w, today) && hits(p, w); });                      // learned, for practice
+  take([&](int w) { return counts(p, w, today); });                                    // more new ones
+  take([](int) { return true; });                                                      // right today already
 }
 bool lineKnown(const Save& p, int line) {
   for (int8_t w : LINES[line].need) if (w >= 0 && !learned(p, w)) return false;
