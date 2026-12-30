@@ -1022,7 +1022,7 @@ static Rows chevronRows(const uint16_t* px) {
   }
   return r;
 }
-static void goalsWearTheirColours(const uint16_t* px) {
+static void goalsWearTheirColors(const uint16_t* px) {
   const int up = paint::COURT_Y - HALF_H - NET_DEPTH - 3, down = paint::COURT_Y + HALF_H + NET_DEPTH;
   const canvas::Box topBar = {paint::CX - GOAL_HALF, up, paint::CX + GOAL_HALF, up + 3};
   const canvas::Box lowBar = {paint::CX - GOAL_HALF, down, paint::CX + GOAL_HALF, down + 3};
@@ -1039,7 +1039,7 @@ static void wayToGo() {
   static uint16_t px[gfx565::W * gfx565::H];
   constexpr int CHEVRON = 500;   // one's ink, about: two arms 26 wide and 10 high
   Rig r;
-  auto shot = [&] { r.wait(80); gfx565::target(px); r.game.render(); goalsWearTheirColours(px); };
+  auto shot = [&] { r.wait(80); gfx565::target(px); r.game.render(); goalsWearTheirColors(px); };
   r.enter({nullptr, 0});
   r.wait(200);
   const struct { const char* cmd; uint32_t page; bool corals; } KICKOFFS[] = {

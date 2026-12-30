@@ -130,7 +130,7 @@ void stamp(int place, int cx, int cy, int w, bool gold) {
     for (int i = 0; i <= ny; i++) for (int x : {x0, x1}) gfx565::circle(x, y0 + (y1 - y0) * i / ny, r, c);
     if (ring) gfx565::rect(x0, y0, x1 - x0, y1 - y0, c);
   }
-  gfx565::rect(cx - w / 2 - 2, cy - h / 2 - 2, w + 4, h + 4, gold ? GOLD : GREY);   // or a white flag has no edge
+  gfx565::rect(cx - w / 2 - 2, cy - h / 2 - 2, w + 4, h + 4, gold ? GOLD : GRAY);   // or a white flag has no edge
   gfx565::rect(cx - w / 2, cy - h / 2, w, h, WHITE);
   flag(place, cx, cy, w);
 }

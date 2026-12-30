@@ -63,9 +63,9 @@ def measure(img, grid):
     im = img.convert("RGB")
     on, _ = blocks(im.size, 1, 0, 0)
     fill = Image.new("RGB", im.size, im.getpixel((im.width // 2, im.height // 2)))
-    colours = len(Image.composite(im, fill, on).getcolors(im.width * im.height))
+    colors = len(Image.composite(im, fill, on).getcolors(im.width * im.height))
     if grid <= 1:
-        return colours, None
+        return colors, None
     best = 0.0
     for oy in range(grid):  # art can sit at any offset on the panel; the best offset is its grid
         for ox in range(grid):
@@ -78,8 +78,8 @@ def measure(img, grid):
             off = ImageChops.multiply(split, glass).histogram()[255]
             best = max(best, 1 - off / total if total else 1.0)
             if best == 1.0:  # most pixel-art screens sit at offset 0: stop there
-                return colours, best
-    return colours, best
+                return colors, best
+    return colors, best
 
 
 def audit(path, game, surface="rgb565"):
@@ -90,8 +90,8 @@ def audit(path, game, surface="rgb565"):
     grid, cap = LOOKS[game]
     if surface == "indexed" or not (grid or cap):
         return []
-    colours, flat = measure(Image.open(path), grid)
-    out = [f"{colours} colours, cap {cap}"] if cap and colours > cap else []
+    colors, flat = measure(Image.open(path), grid)
+    out = [f"{colors} colours, cap {cap}"] if cap and colors > cap else []
     if flat is not None and flat < 1.0:
         out.append(f"{100 * (1 - flat):.1f}% of art pixels off the {grid}x grid")
     return out

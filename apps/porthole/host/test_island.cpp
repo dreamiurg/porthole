@@ -756,9 +756,9 @@ void wholeFallback() {
   CHECK(mkdtemp(dir) && setenv("PORTHOLE_ISLAND_SD", dir, 1) == 0);
   const auto sub = fs::path(dir) / "porthole";
   CHECK(fs::create_directory(sub));
-  auto rows = [](Pack& pack, unsigned colour) {
+  auto rows = [](Pack& pack, unsigned color) {
     for (unsigned i = 0; i < 10; ++i)
-      pack.index[int(C::Hello)].base[i] = pack.compress(std::vector<uint16_t>(480 * 48, uint16_t(colour + i)));
+      pack.index[int(C::Hello)].base[i] = pack.compress(std::vector<uint16_t>(480 * 48, uint16_t(color + i)));
   };
   Pack cached, manual;
   rows(cached, 0x6000);

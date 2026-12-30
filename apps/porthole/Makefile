@@ -343,6 +343,8 @@ lint: snap $(BUILD)/island_bench $(GAME_LIBS)
 	$(PY) tools/same.py --selftest
 	$(PY) tools/boundary.py --selftest
 	$(PY) tools/boundary.py --strict
+	$(PY) tools/names.py --selftest
+	$(PY) tools/names.py
 	$(PY) tools/tangle_trace.py selftest
 	$(PY) games/living-kingdom/tools/content.py --check
 	$(PY) games/living-kingdom/tools/test_content.py

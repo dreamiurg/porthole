@@ -221,7 +221,7 @@ static void desired(const Hand& h, const Ball* b, float paSeen, float out[2]) {
     case POSITION: {
       const float gain = h.grip == steer::WHEEL ? FEEL.gain : FEEL.handGain;
       const float turn = -wrap(want - HOME_ANGLE) / RAD / gain;
-      out[0] = turn + copysignf(FEEL.centre, turn);
+      out[0] = turn + copysignf(FEEL.center, turn);
       break;
     }
     case RATE: out[0] = fmaxf(-30, fminf(30, err / RAD * 0.5f)); break;

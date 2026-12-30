@@ -11,9 +11,9 @@ namespace {
 constexpr auto light = rgb888_to_565(0xfff9cf), foam = rgb888_to_565(0xace8f5);
 
 // Weather and wildlife share the browser's half-size art grid.
-void dot(int x, int y, int w, int h, uint16_t colour) {
+void dot(int x, int y, int w, int h, uint16_t color) {
   ground::mark(2*x, 2*y, 2*w, 2*h);
-  gfx565::rect(2*x, 2*y, 2*w, 2*h, colour);
+  gfx565::rect(2*x, 2*y, 2*w, 2*h, color);
 }
 
 // A plume climbs from the moving blowhole and falls back, carried to the left.

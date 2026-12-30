@@ -383,7 +383,7 @@ void Game::blink() {
 }
 
 bool Game::led() const {   // the words lead to the place
-  return round_->now().way != Way::FLAG_ON_MAP && (lead_ != Lead::NONE || turned_ || round_->centred());
+  return round_->now().way != Way::FLAG_ON_MAP && (lead_ != Lead::NONE || turned_ || round_->centered());
 }
 
 void Game::help() {
@@ -405,7 +405,7 @@ void Game::alone() {   // nobody touched the glass for a while
   if (lead_ == Lead::NONE && !round_->zoomed()) return;
   lead_ = Lead::NONE;   // no luck with it: the globe goes there by itself, once, at no cost
   turned_ = false;
-  round_->centre();
+  round_->center();
   globe_.go(lookAt(round_->now().place));
   say("Look in the middle!");
 }
