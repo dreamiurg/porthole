@@ -451,8 +451,8 @@ void Game::drawFind() {
     return;
   }
   const Sprite& bird = parrotFrame(parrot::lookOf(parrot_), parrot::TALK);
-  blitScaled(bird, 34 - bird.w, 56 - bird.h * 2, 2);
   drawBubble(94, 32, -1);
+  blitScaled(bird, 34 - bird.w, 56 - bird.h * 2, 2);   // over the bubble: the widest word's box reaches the beak
   for (int i = 0; i < 3; i++) {
     const ui::Box& b = FIND_PIC[i];
     const bool got = findGot_ == i, wig = findWiggle_ == i && ms_ - findMs_ < WIGGLE_MS;

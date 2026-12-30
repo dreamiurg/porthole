@@ -11,6 +11,7 @@
 #include "api/font8x8_uk.h"
 #include "gfx.h"
 #include "save.h"
+#include "utf8.h"
 
 using namespace parrot;
 static int checks = 0;
@@ -147,6 +148,7 @@ static void content() {
     char two[96]; snprintf(two, sizeof two, "%s! %s!", WORDS[w].uk, WORDS[w].uk); CHECK(fits(two));   // the chick says it twice
     char flip[96]; snprintf(flip, sizeof flip, "%s = %s", WORDS[w].uk, WORDS[w].en); CHECK(fits(flip));
     char one[48]; snprintf(one, sizeof one, "%s!", WORDS[w].uk);   // Find it's narrower bubble: a line each when said twice
+    char cap[3] = {one[0], one[1], 0}; utf8::upper(cap); memcpy(one, cap, 2);   // as it is said
     CHECK(WORDS[w].theme == TH_COMMAND || gfx::textWidth(one) <= 92);
     CHECK(gfx::textWidth(WORDS[w].uk) <= 96);   // the words list and a Tell the dog tile
   }
