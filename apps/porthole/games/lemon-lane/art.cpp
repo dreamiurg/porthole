@@ -83,7 +83,7 @@ void backdrop(const uint8_t* pixels, Crop source, int first, int end) {
 }
 
 int sample(int x) { return (2*x + 1) * SIDE / (LINE*2); }
-void customer(const uint8_t* pixels, const Guest& guest, int x, int baseline, int scale) {
+void drawGuest(const uint8_t* pixels, const Guest& guest, int x, int baseline, int scale) {
   const int dx = x/scale - guest.center;
   const int limit = gfx565::W/scale - dx;
   for (auto strip : guest.strips) {
@@ -128,13 +128,13 @@ void Picture::counter(const int* xs, int hopMask, int lift) const {
   if (!pixels_) return;
   lift = std::clamp(lift, 0, MAX_LIFT);
   for (int i = 0; i < 4; ++i)
-    customer(pixels_, GUESTS[i], xs[i], COUNTER - ((hopMask & (1 << i)) ? lift/2*2 : 0), 2);
+    drawGuest(pixels_, GUESTS[i], xs[i], COUNTER - ((hopMask & (1 << i)) ? lift/2*2 : 0), 2);
 }
 
 void Picture::stall() const { market(pixels_, STALL); }
 
-void Picture::visitor(int face, int x, int lift, bool first) const {
-  if (pixels_) customer(pixels_, GUESTS[face], x, STALL - std::clamp(lift, 0, MAX_LIFT), first ? 3 : 2);
+void Picture::guest(int face, int x, int lift, bool first) const {
+  if (pixels_) drawGuest(pixels_, GUESTS[face], x, STALL - std::clamp(lift, 0, MAX_LIFT), first ? 3 : 2);
 }
 
 void Picture::mouse() const {

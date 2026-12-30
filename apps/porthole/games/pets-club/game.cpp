@@ -37,6 +37,8 @@ template <int N> static int cycle(const Frame (&f)[N], uint32_t ms) {
 }
 int dogcycle::walk(uint32_t ms) { return cycle(WALK_CYCLE, ms); }
 int dogcycle::rest(uint32_t ms) { return cycle(REST_CYCLE, ms); }
+static packed565::Kept pictureKept, spritesKept;   // the book picture on show; every sprite
+const uint8_t* spritePixels() { return spritesKept.get(SPRITE_PIXELS); }
 static const int HOME_FLOOR_Y = 92, DOG_BASE_Y = 116;
 static const int BTN_Y = 118, BTN_W = 24, BTN_H = 22;
 static const int BTN_X[4] = {28, 54, 80, 106};
@@ -287,10 +289,10 @@ void Game::drawParticles() {
 static_assert(NUM_BREEDS_ART == NUM_BREEDS, "art.py BREEDS and pet.h NUM_BREEDS must agree");
 static_assert(sizeof SHELTER_NAMES / sizeof *SHELTER_NAMES == NUM_BREEDS && sizeof BREED_NAMES / sizeof *BREED_NAMES == NUM_BREEDS, "one name per breed");
 int Game::dogSize() const { return save_.stage == STAGE_GROWN ? SZ_BIG : save_.stage == STAGE_DOG ? SZ_DOG : SZ_PUP; }
-const Sprite& Game::dogFrame(int pose) const { return DOG_FRAMES[save_.breed][dogSize()][pose]; }
+const PackedSprite& Game::dogFrame(int pose) const { return DOG_FRAMES[save_.breed][dogSize()][pose]; }
 void Game::drawDog(int x, int y, int pose, bool flip, int scale) {
   // x,y = bottom-left of the sprite's bounding box (feet on y)
-  const Sprite& s = dogFrame(pose);
+  const Sprite s = dogFrame(pose);
   int top = y - s.h * scale;
   blitScaled(s, x, top, scale, flip);
   if (save_.collar) {   // the Shop's collar: repaint the band (RED) and tag (GOLD) that every dog frame has, tools/art.py
@@ -319,8 +321,8 @@ void Game::drawHat(int x, int top, int pose, bool flip, int scale) {
   const int hat = wornHat();
   if (!hat || pose == P_BACK || pose == P_DEAD) return;
   const DogParts& dp = DOG_PARTS[save_.breed][dogSize()][pose];
-  const Sprite& s = dogFrame(pose);
-  const Sprite& h = SPR_HATS[hat];
+  const PackedSprite& s = dogFrame(pose);
+  const PackedSprite& h = SPR_HATS[hat];
   if (hat == 3) {  // glasses sit on the eye
     int ex = flip ? s.w - 1 - dp.eyeX : dp.eyeX;
     int gx = x + ex * scale - 1 * scale, gy = top + dp.eyeY * scale - 1 * scale;
@@ -353,7 +355,7 @@ void Game::drawHearts(int cx, int y, int hearts) {
   int x = cx - (10 * 8) / 2;
   for (int i = 0; i < 10; i++) blit(i < hearts ? SPR_HEART : SPR_HEART_EMPTY, x + i * 8, y);
 }
-void Game::drawStatPips(int x, int y, int value, const Sprite& icon, uint8_t col) {
+void Game::drawStatPips(int x, int y, int value, const PackedSprite& icon, uint8_t col) {
   blit(icon, x, y - 1);
   int pips = (value + 12) / 25; if (pips > 4) pips = 4;
   for (int i = 0; i < 4; i++) rect(x + icon.w + 2 + i * 4, y + 1, 3, 5, i < pips ? col : (uint8_t)C_LTGRAY);
@@ -512,7 +514,8 @@ void Game::drawWindow(int x, int y, int w, int h) {
   else {
     blit(SPR_SUN, x + 3, y + 3);
     int cx = x + (int)((ms_ / 300) % (uint32_t)(w + 12)) - 12;
-    for (int i = 0; i < SPR_CLOUD.h; i++) for (int j = 0; j < SPR_CLOUD.w; j++) { uint8_t c = SPR_CLOUD.px[i * SPR_CLOUD.w + j]; int px = cx + j; if (c != C_T && px >= x && px < x + w) pixel(px, y + 14 + i, c); }
+    const Sprite cloud = SPR_CLOUD;
+    for (int i = 0; i < cloud.h; i++) for (int j = 0; j < cloud.w; j++) { uint8_t c = cloud.px[i * cloud.w + j]; int px = cx + j; if (c != C_T && px >= x && px < x + w) pixel(px, y + 14 + i, c); }
   }
   rect(x, y + h - 6, w, 6, night ? C_DKGREEN : C_LEAF);
   if (weather_ == 1) for (int i = 0; i < 10; i++) { int rx = x + 2 + (i * 7) % (w - 4), ry = y + (int)((ms_ / 40 + i * 13) % (uint32_t)(h - 6)); rect(rx, ry, 1, 3, C_WATER); }
@@ -577,7 +580,7 @@ static void fitName(const char* name, char* out, int maxW) {   // cut to fit a n
 static void slot(int n, int i, int& col2, int& row2) {
   col2 = i == n - 1 && n % 2 ? 1 : (i % 2) * 2; row2 = n <= 2 ? 1 : (i / 2) * 2;
 }
-static void framedPup(int x, int y, const Sprite& pic, int scale) {   // pic: a DOG_PORTRAIT(_SMALL), cut from the sitting pup
+static void framedPup(int x, int y, const PackedSprite& pic, int scale) {   // pic: a DOG_PORTRAIT(_SMALL), cut from the sitting pup
   const int w = pic.w * scale, h = pic.h * scale, sky = h * 3 / 4;
   frame(x, y, w + 2, h + 2, C_GOLD);
   rect(x + 1, y + 1, w, sky, C_SKY); rect(x + 1, y + 1 + sky, w, h - sky, C_LEAF);
@@ -649,7 +652,7 @@ int Game::walkClamp(int x) const {
   return clampi(x, lo, hi);
 }
 void Game::dogBox(int& x, int& y, int& w, int& h) const {   // from 4 px above the head down to the feet
-  const Sprite& f = dogFrame(P_IDLE0); x = dogX_ - 4; y = DOG_BASE_Y - f.h - 4; w = f.w + 8; h = f.h + 4;
+  const PackedSprite& f = dogFrame(P_IDLE0); x = dogX_ - 4; y = DOG_BASE_Y - f.h - 4; w = f.w + 8; h = f.h + 4;
 }
 // On the floor where the dog stood: clear of the farm's Go home and the shelter's Pick me!, so taps a little slower
 // than the screens' fresh gate never chain from the farm through the empty room into naming a pup (or bringing the dog
@@ -812,14 +815,14 @@ void Game::drawThought() {
   int bx = dogX_ + (dogFlip_ ? -14 : dogFrame(P_IDLE0).w - 6), by = DOG_BASE_Y - dogFrame(P_IDLE0).h - 18;
   bx = clampi(bx, 8, 134);
   roundRect(bx, by, 18, 14, C_WHITE); frame(bx, by, 18, 14, C_DKGRAY); pixel(bx + (dogFlip_ ? 15 : 2), by + 15, C_WHITE); pixel(bx + (dogFlip_ ? 17 : 0), by + 17, C_WHITE);
-  const Sprite* ic = &SPR_BONE;
+  const PackedSprite* ic = &SPR_BONE;
   switch (w) { case WANT_PLAY: ic = &SPR_BALL; break; case WANT_SLEEP: ic = &SPR_MOON; break; case WANT_BATH: ic = &SPR_TUB; break; case WANT_POOP: ic = &SPR_POOP; break; case WANT_STORY: ic = &SPR_BOOK; break; default: break; }
   blit(*ic, bx + (18 - ic->w) / 2, by + (14 - ic->h) / 2);
 }
 void Game::drawHomeIcon(int i, bool pr) {
-  static const Sprite* BTN_ICONS[4] = {&SPR_BOWL, &SPR_BALL, &SPR_BOOK, &SPR_PAW};
+  static const PackedSprite* BTN_ICONS[4] = {&SPR_BOWL, &SPR_BALL, &SPR_BOOK, &SPR_PAW};
   static const char* const BTN_NEWS[4] = {nullptr, "puzzles", "books", nullptr};   // Puzzles is in Play; the Ukrainian shelf
-  const Sprite& ic = *BTN_ICONS[i]; int ix = BTN_X[i] + (BTN_W - ic.w * 2) / 2, iy = BTN_Y + (BTN_H - ic.h * 2) / 2 + (pr ? 1 : 0);
+  const Sprite ic = *BTN_ICONS[i]; int ix = BTN_X[i] + (BTN_W - ic.w * 2) / 2, iy = BTN_Y + (BTN_H - ic.h * 2) / 2 + (pr ? 1 : 0);
   if (i == 3) { for (int sy = 0; sy < ic.h; sy++) for (int sx = 0; sx < ic.w; sx++) if (ic.px[sy * ic.w + sx] != C_T) rect(ix + sx * 2, iy + sy * 2, 2, 2, C_WHITE); }
   else blitScaled(ic, ix, iy, 2);
   if (BTN_NEWS[i] && news_ && news_->isNew(BTN_NEWS[i])) ui::newDot({BTN_X[i], BTN_Y + (pr ? 1 : 0), BTN_W, BTN_H});
@@ -858,7 +861,7 @@ void Game::updateFeed() {
 void Game::drawFeed() {
   drawRoom();
   if (feedAnimFood_ >= 0) {
-    static const Sprite* icons[3] = {&SPR_BOWL, &SPR_BONE, &SPR_COOKIE};
+    static const PackedSprite* icons[3] = {&SPR_BOWL, &SPR_BONE, &SPR_COOKIE};
     blitScaled(*icons[feedAnimFood_], 90, 100, 2);
     const int pose = (ms_ / 250) % 2 ? P_EAT0 : P_EAT1;
     contactShadow(dogFrame(pose), 56, DOG_BASE_Y); drawDog(56, DOG_BASE_Y, pose, false);
@@ -867,7 +870,7 @@ void Game::drawFeed() {
   ui::panel({14, 40, 132, 62}, C_CREAM, C_DKBROWN);
   textCentered(80, 44, "What's for dinner?", C_DKBROWN);
   static const char* names[3] = {"Kibble", "Bone", "Cookie"};
-  static const Sprite* icons[3] = {&SPR_BOWL, &SPR_BONE, &SPR_COOKIE};
+  static const PackedSprite* icons[3] = {&SPR_BOWL, &SPR_BONE, &SPR_COOKIE};
   for (int i = 0; i < 3; i++) {
     int x = 22 + i * 40; bool pr = ui::pressing(in_, {x - 3, 43, 42, 42});
     bool out = i == 2 && save_.treatsToday >= 3;   // cookies are rationed: three a day
@@ -1175,8 +1178,7 @@ void Game::drawPaws(int cx, int y, int n) {
   for (int i = 0; i < 3; i++) blitTint(SPR_PAW, cx - 14 + i * 10, y, i < n ? C_YELLOW : C_DKBROWN);
 }
 // The picture on screen, a book's cover or a page of its own, unpacked once.
-static packed565::Kept pictureKept;
-void Game::leave() { if (haveSave_) markDirty(); sound_ = SND_NONE; pictureKept.drop(); }
+void Game::leave() { if (haveSave_) markDirty(); sound_ = SND_NONE; pictureKept.drop(); spritesKept.drop(); }
 void Game::drawCover(int x, int y, int w, int h, const Book& bk) {
   const bool ribbon = &bk >= UK_BOOKS && &bk < UK_BOOKS + NUM_UK_BOOKS;
   rect(x + 2, y + 2, w, h, C_DKBROWN);
@@ -1192,8 +1194,8 @@ void Game::drawCover(int x, int y, int w, int h, const Book& bk) {
 }
 // A cover with no picture yet: its icon, or the pup itself for icon 0.
 void Game::drawCoverIcon(int cx, int cy, int icon) {
-  static const Sprite* const ICONS[] = {nullptr, &SPR_MOON, &SPR_STAR, &SPR_HEART, &SPR_CLOUD, &SPR_BONE, &SPR_BOOK, &SPR_PAW};
-  const Sprite* ic = icon >= 0 && icon < 8 ? ICONS[icon] : &SPR_HEART;
+  static const PackedSprite* const ICONS[] = {nullptr, &SPR_MOON, &SPR_STAR, &SPR_HEART, &SPR_CLOUD, &SPR_BONE, &SPR_BOOK, &SPR_PAW};
+  const PackedSprite* ic = icon >= 0 && icon < 8 ? ICONS[icon] : &SPR_HEART;
   if (!ic) blit(DOG_FRAMES[save_.breed][SZ_PUP][dogcycle::rest(ms_)], cx - 12, cy - 9);
   else if (icon == 7) blitTint(*ic, cx - ic->w / 2, cy - ic->h / 2, C_DKBROWN);
   else blit(*ic, cx - ic->w / 2, cy - ic->h / 2);
@@ -1506,7 +1508,7 @@ void Game::drawTricks() {
 static const int ZONE_N = 3;  // 0 head, 1 belly, 2 tail
 void Game::trainZones(int zx[3], int zy[3], int& scale, int& dx, int& dy) const {
   scale = dogSize() == SZ_PUP ? 3 : 2;
-  const Sprite& s = dogFrame(P_SIT); const DogParts& dp = DOG_PARTS[save_.breed][dogSize()][P_SIT];
+  const PackedSprite& s = dogFrame(P_SIT); const DogParts& dp = DOG_PARTS[save_.breed][dogSize()][P_SIT];
   dx = 80 - s.w * scale / 2; dy = 118;
   int top = dy - s.h * scale;
   zx[0] = dx + dp.headX * scale; zy[0] = top + (dp.headY - dp.headR / 2) * scale;   // top of the head
@@ -1576,7 +1578,7 @@ void Game::drawTrain() {
   char b[40]; snprintf(b, sizeof b, "Learn: %s", TRICK_NAMES[trickSel_]); textCentered(80, 24, b, C_DKBROWN);
   snprintf(b, sizeof b, "round %d of 3", trainRound_ + 1); textCentered(80, 34, b, C_DKGRAY);
   int pose = trainPhase_ == 4 ? P_SAD : trainPhase_ == 3 || trainPhase_ == 5 ? P_JUMP : P_SIT;
-  if (pose == P_SAD || pose == P_JUMP) { const Sprite& s = dogFrame(pose); blitScaled(s, DX, DY - s.h * scale, scale); }
+  if (pose == P_SAD || pose == P_JUMP) { const PackedSprite& s = dogFrame(pose); blitScaled(s, DX, DY - s.h * scale, scale); }
   else drawDog(DX, DY, P_SIT, false, scale);
   int activeZone = -1;
   if (trainPhase_ == 1 && seqShow_ >= 0 && ms_ < seqStepMs_ - 200) activeZone = seq_[seqShow_];
@@ -1597,7 +1599,7 @@ void Game::drawTrain() {
 
 // ---------------------------------------------------------------- bath
 void Game::startBath() {
-  const int scale = 2; const Sprite& s = dogFrame(P_IDLE0); const DogParts& dp = DOG_PARTS[save_.breed][dogSize()][P_IDLE0];
+  const int scale = 2; const PackedSprite& s = dogFrame(P_IDLE0); const DogParts& dp = DOG_PARTS[save_.breed][dogSize()][P_IDLE0];
   int DX = 80 - s.w, top = 120 - s.h * scale;
   spotsLeft_ = 6;
   static const int8_t SPREAD[6][2] = {{-6, -3}, {0, -5}, {6, -2}, {-3, 4}, {4, 5}, {0, 0}};  // tenths of the body radii
@@ -1621,7 +1623,7 @@ void Game::updateBath() {
   }
 }
 void Game::drawBath() {
-  const int scale = 2; const Sprite& s = dogFrame(P_IDLE0);
+  const int scale = 2; const PackedSprite& s = dogFrame(P_IDLE0);
   int DX = 80 - s.w;
   clear(C_SKY);
   rect(0, 120, 160, 40, C_WATER); for (int x = 0; x < 160; x += 10) hline(x + (ms_ / 150) % 10, 122, 5, C_WHITE);
@@ -1677,7 +1679,7 @@ void Game::updateStickers() {
 }
 void Game::drawStickers() {
   clear(C_WALL);
-  static const Sprite* ICONS[16] = {&SPR_BOWL, &SPR_BOOK, &SPR_BOOK, &SPR_BOOK, &SPR_BONE, &SPR_STAR, &SPR_SUN, &SPR_SUN,
+  static const PackedSprite* ICONS[16] = {&SPR_BOWL, &SPR_BOOK, &SPR_BOOK, &SPR_BOOK, &SPR_BONE, &SPR_STAR, &SPR_SUN, &SPR_SUN,
                                     &SPR_PAW, &SPR_TROPHY, &SPR_BUBBLE, &SPR_HEART, &SPR_SUN, &SPR_CAKE, &SPR_TROPHY, &SPR_HAT_PARTY};
   int n = 0;
   for (int i = 0; i < 16; i++) {
@@ -1858,7 +1860,7 @@ void Game::drawConfirmFarm() {   // says plainly that the dog stays and a new pu
 // Bring back sits left, where No! was, never under the finger that held Yes; the dog steps right to make room.
 static const ui::Box GO_HOME_BTN = {48, 126, 64, 22}, BRING_BACK_BTN = {14, 90, 44, 26};
 static ui::Box farmDog(int breed, bool bringBack) {   // the farm's dog at 2x, feet on y 120: a pat makes it jump
-  const Sprite& d = DOG_FRAMES[breed][SZ_BIG][P_IDLE0];
+  const PackedSprite& d = DOG_FRAMES[breed][SZ_BIG][P_IDLE0];
   return {(bringBack ? 98 : 80) - d.w, 120 - d.h * 2, d.w * 2, d.h * 2};
 }
 // The dog back home as it was (pet::bringBack), written within a second; a few hearts and its name, no sound.
@@ -1898,7 +1900,7 @@ void Game::drawFarm() {   // a dog on the farm (farmSlot_ on the wall) in the su
   rect(78, 60, 4, 16, C_DKWOOD);                                   // the sign's post, behind the dog
   ui::panel({40, 46, 80, 15}, C_TAN, C_DKBROWN); textCentered(80, 50, name, C_DKBROWN);
   const bool hop = ms_ + 400 < bounceUntil_;   // a heart's first 200 ms: up off the grass, so a held finger bounces
-  const Sprite& d = DOG_FRAMES[save_.wallBreeds[farmSlot_]][SZ_BIG][hop ? P_JUMP : dogcycle::rest(ms_)];
+  const PackedSprite& d = DOG_FRAMES[save_.wallBreeds[farmSlot_]][SZ_BIG][hop ? P_JUMP : dogcycle::rest(ms_)];
   blitScaled(d, (farmBringBack() ? 98 : 80) - d.w, (hop ? 114 : 120) - d.h * 2, 2);
   if (farmVisit_) drawBackButton(); else ui::button(in_, {GO_HOME_BTN, "Go home", nullptr, C_GREEN});
   if (farmBringBack()) drawBringBack(BRING_BACK_BTN, false);   // the dog itself is the picture here

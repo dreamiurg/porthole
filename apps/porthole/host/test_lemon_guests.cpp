@@ -1,5 +1,5 @@
 #include "host/check.h"
-#include "games/lemon-lane/visitors.h"
+#include "games/lemon-lane/guests.h"
 #include <stdio.h>
 
 using namespace lemon;
@@ -10,7 +10,7 @@ void firstSales() {
   CHECK(outing(1, 0) == Rush::None);
   CHECK(guest(1, 0, Rush::None, 0).budget == 2);
   for (int day = 1; day <= 4; ++day) {
-    const int n = visitors(day, 7, Rush::None);
+    const int n = guests(day, 7, Rush::None);
     for (int i = 0; i < n; ++i) {
       const Guest v = guest(day, 7, Rush::None, i);
       CHECK(v.budget >= (day == 1 ? 2 : 1));
@@ -22,7 +22,7 @@ void firstSales() {
 
 // Buy up to four lemons per batch. A missed sale can leave a paid cup at closing.
 int gain(uint32_t seed, int morning, int team, int evening) {
-  const int n = visitors(5, seed, Rush::Match);
+  const int n = guests(5, seed, Rush::Match);
   int coins = 0, cups = 0;
   for (int i = 0; i < n; ++i) {
     if (!cups) {
@@ -30,7 +30,7 @@ int gain(uint32_t seed, int morning, int team, int evening) {
       coins -= cups;
     }
     const Guest v = guest(5, seed, Rush::Match, i);
-    const int price = v.crowd == Rush::Match ? team : v.afterMatch ? evening : morning;
+    const int price = v.event == Rush::Match ? team : v.afterMatch ? evening : morning;
     if (willingToPay(v, 0) >= price) { coins += price; --cups; }
   }
   return coins;
@@ -59,7 +59,7 @@ void town() {
     const Rush event = outing(6, seed);
     CHECK(guest(6, seed, event, 0).order == 3);
     const Guest v = guest(6, seed, event, 4);
-    CHECK(v.crowd == event);
+    CHECK(v.event == event);
     if (event == Rush::School) CHECK(v.plainOnly && !willingToPay(v, 1));
     if (event == Rush::Beach) CHECK(willingToPay(v, v.order) > v.budget);
     if (event == Rush::Picnic) {
@@ -76,5 +76,5 @@ int main() {
   firstSales();
   match();
   town();
-  printf("test_lemon_visitors: %d checks passed\n", checks);
+  printf("test_lemon_guests: %d checks passed\n", checks);
 }

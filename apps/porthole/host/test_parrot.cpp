@@ -85,17 +85,17 @@ static void rounds() {
     for (int i = 0; i < ROUND; i++) {
       CHECK(out[i] >= 0 && out[i] < NUM_WORDS && WORDS[out[i]].theme != TH_COMMAND);
       for (int j = 0; j < i; j++) CHECK(out[i] != out[j]);
-      fresh += !p.hits[out[i]];
+      fresh += !hits(p, out[i]);
     }
     CHECK(fresh == ROUND);   // all new at first: there is nothing else
   }
   right(p, W_FROG, DAY0 - 86400); right(p, W_DUCK, DAY0 - 86400);   // two due today
   int8_t out[ROUND]; pickRound(p, d0, 7, out, ROUND);
   CHECK((out[0] == W_FROG || out[0] == W_DUCK) && (out[1] == W_FROG || out[1] == W_DUCK));   // due ones first
-  for (int i = 2; i < 5; i++) CHECK(!p.hits[out[i]]);   // then three new
+  for (int i = 2; i < 5; i++) CHECK(!hits(p, out[i]));   // then three new
   for (int d = 0; d < LEARN_DAYS; d++) for (int w : {W_CAT, W_MOUSE, W_FISH}) right(p, w, DAY0 + (uint32_t)(d - 10) * 86400);
   pickRound(p, d0, 9, out, ROUND);
-  int fresh = 0; for (int i = 0; i < ROUND; i++) fresh += !p.hits[out[i]];
+  int fresh = 0; for (int i = 0; i < ROUND; i++) fresh += !hits(p, out[i]);
   CHECK(fresh >= 1 && fresh <= 3);   // five due first, then new ones; never more than three new
 }
 
@@ -109,6 +109,41 @@ static void pastTheFirstPack() {
   CHECK(learnedCount(p) == V1_WORDS + 3 && lineKnown(p, NUM_LINES - 1) && giveSeed(p, NUM_LINES - 1, 20500));
   seal(p); Save q{};
   CHECK(load(&p, sizeof p, q) && learnedCount(q) == V1_WORDS + 3 && q.seeded >> (NUM_LINES - 1) & 1);
+}
+
+// Playing again the same day: a round has a word already right today only once no other is left, and "More tomorrow!"
+// stands from the moment every word still to learn was right today.
+static void roundsInADay() {
+  Save p{}; eggCame(p, DAY0); hatch(p);
+  const uint16_t d0 = (uint16_t)os::dayOf(DAY0);
+  int words = 0; for (const Word& w : WORDS) words += w.theme != TH_COMMAND;
+  for (int w = 0; w < 5; w++) for (int d = 1; d <= LEARN_DAYS; d++) right(p, w, DAY0 - (uint32_t)d * 86400);   // learned
+  int left = words;
+  for (uint32_t r = 1; left > 0; r++) {
+    int8_t out[ROUND]; pickRound(p, d0, r, out, ROUND);
+    int again = 0; for (int8_t w : out) again += !counts(p, w, d0);
+    CHECK(again == (left < ROUND ? ROUND - left : 0));
+    for (int8_t w : out) { left -= counts(p, w, d0); right(p, w, DAY0); }
+    if (left == 0) CHECK(moreTomorrow(p, d0) && !moreTomorrow(p, (uint16_t)(d0 + 1)));
+  }
+  // still being learned before learned, both before right today
+  Save q{}; eggCame(q, DAY0); hatch(q);
+  for (int w = 0; w < NUM_WORDS; w++) { hits(q, w) = LEARN_DAYS; lastDay(q, w) = d0; }
+  CHECK(!moreTomorrow(q, d0));   // all learned: nothing is waiting
+  hits(q, W_CAT) = 2; lastDay(q, W_CAT) = (uint16_t)(d0 - 1);   // not due for a day
+  lastDay(q, W_FROG) = (uint16_t)(d0 - 1);
+  int8_t out[ROUND]; pickRound(q, d0, 3, out, ROUND);
+  CHECK(out[0] == W_CAT && out[1] == W_FROG && !moreTomorrow(q, d0));
+  right(q, W_CAT, DAY0); CHECK(!moreTomorrow(q, d0));   // that was its last day
+  hits(q, W_CAT) = 1; CHECK(moreTomorrow(q, d0) && !moreTomorrow(q, (uint16_t)(d0 - 5)));   // the clock set back: it counts again
+}
+static void firstWordToLearn() {
+  Save p{}; CHECK(firstToLearn(p) == 0);
+  for (int w = 0; w < NUM_WORDS; w++) hits(p, w) = LEARN_DAYS;
+  CHECK(firstToLearn(p) == 0);
+  const int command = commandWord(0);
+  hits(p, command) = 0; CHECK(firstToLearn(p) == command);
+  hits(p, W_FROG) = 1; CHECK(firstToLearn(p) == W_FROG);   // commands wait for the dog's tricks
 }
 
 static void linesAndSeeds() {
@@ -166,7 +201,7 @@ static void clockNeverSet() {   // day 0 is kept as day 1: one day, not a new on
 
 int main() {
   clockNeverSet();
-  saveRoundTrip(); fromVersion1(); version2AtTheOldSize(); learning(); spacing(); rounds(); pastTheFirstPack(); linesAndSeeds(); content();
+  saveRoundTrip(); fromVersion1(); version2AtTheOldSize(); learning(); spacing(); rounds(); pastTheFirstPack(); roundsInADay(); firstWordToLearn(); linesAndSeeds(); content();
   printf("test_parrot: %d checks passed\n", checks);
   return 0;
 }

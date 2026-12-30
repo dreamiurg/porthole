@@ -47,7 +47,7 @@ static void signAndLimit() {
   s.price = 3;
   assert(settle(s, true));
   s = reload(s);
-  assert(s.posted && s.cash == 0 && s.gain == 0);  // One buyer covers the cup and the sign.
+  assert(s.posted && s.cash == 0 && s.gain == 0);  // One guest covers the cup and the sign.
   s.step = Step::Pour;
   s.price = 2;
   s.cash = MAX_CASH - 1;

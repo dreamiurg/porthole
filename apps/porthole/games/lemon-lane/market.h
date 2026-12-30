@@ -14,7 +14,7 @@ struct Stand {
 };
 
 struct Crowd {
-  int front[4], n, extra[2], more, capacity, visitors[2];
+  int front[4], n, extra[2], more, capacity, signGuests[2];
 };
 
 struct Bill {
@@ -44,7 +44,7 @@ inline Crowd crowd(const Stand& s) {
     c.extra[0] = 2;
     c.extra[1] = s.place == Place::Pier ? 3 : 2;
   }
-  c.visitors[0] = c.visitors[1] = s.turn % 2 ? 2 : 3;
+  c.signGuests[0] = c.signGuests[1] = s.turn % 2 ? 2 : 3;
   return c;
 }
 
@@ -66,7 +66,7 @@ inline Bill sale(const Stand& s, bool post) {
   b.offer = s.gear != Gear::None && b.room > 0 && s.cash + b.sales - b.count >= 2;
   if (post && b.offer) {
     b.fee = 2;
-    for (int budget : c.visitors)
+    for (int budget : c.signGuests)
       if (budget >= s.price && b.added < b.room) ++b.added;
     b.count += b.added;
     b.sales += b.added * s.price;

@@ -102,10 +102,10 @@ void marketDay(const Live& l, const Guest& g, int i) {
   text(Number("%d left",remaining(l)),345,68,CREAM,FONT22);
   if (l.day < 5) return;
   static const char* const events[] = {"", "Team here!", "School trip", "Beach", "Picnic", "Boat here!"};
-  const char* label = g.crowd != Rush::None ? events[int(g.crowd)] :
+  const char* label = g.event != Rush::None ? events[int(g.event)] :
                       remaining(l)+(l.step == Stop::Reply) <= 3 ? "Evening" : "Morning";
   if (l.sign && i < 2) label = "Your sign!";
-  pill(349,106,146,34,g.crowd != Rush::None ? SUN : CREAM);
+  pill(349,106,146,34,g.event != Rush::None ? SUN : CREAM);
   text(label,349,106,INK,FONT22);
 }
 
@@ -140,7 +140,7 @@ void askFor(int x, int mix) {
 
 void request(const Guest& g) {
   constexpr int x = 91;
-  if (g.crowd == Rush::Match || g.afterMatch) {
+  if (g.event == Rush::Match || g.afterMatch) {
     const int n = g.afterMatch ? 2 : 4;
     for (int i = 0; i < n; ++i) coin(x+10*(2*i+1-n)+(g.order ? 8 : -8),151,12);
     if (g.order) fruitIcon(x-34,150,g.order);
@@ -258,17 +258,17 @@ void Game::drawOffer() {
   const Live& l = s_.cart();
   const bool reply = l.step == Stop::Reply;
   const int i = l.index-reply, frame = std::min<uint32_t>(12,(ms_-movedAt_)/40);
-  const Guest g = customer(l,i);
+  const Guest g = guest(l,i);
   const auto mood = reaction(l,g);
   picture_.stall();
-  background(g.crowd);
+  background(g.event);
   const int move = reply ? 0 : (12-frame)*(12-frame)/2;
   const int jump = reply && !l.sold ? 0 : std::min(frame,12-frame);
   for (int j = std::min<int>(2,remaining(l)+reply-1); j >= 0; --j) {
-    const auto v = j ? customer(l,i+j) : g;
+    const auto v = j ? guest(l,i+j) : g;
     const int x = (j ? 238+j*94 : 219)+move;
-    picture_.visitor(v.face,x,jump,!j);
-    if (v.crowd == Rush::Match) headband(FACES[v.face],x,244-jump,!j);
+    picture_.guest(v.face,x,jump,!j);
+    if (v.event == Rush::Match) headband(FACES[v.face],x,244-jump,!j);
   }
   expression(FACES[g.face],219,244-jump,mood);
   marketDay(l,g,i);
