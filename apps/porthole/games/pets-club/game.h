@@ -283,6 +283,7 @@ class Game final : public App {
   void parrotScenes(); void parrotNames(int word);
   void drawBubble(int cx, int top, int tipX);
   void parrotTalk(); void startFind(); void updateUnnamed(); void tellDogOrSay(); void drawFindDots(int y); bool seedShown() const; void nextFind(); void updateFind(); void drawFind(); void drawWordPic(int w, int cx, int cy);
+  void openWords();   // the words list, at the first word not learned yet
   void startTellDog(); void nextTellDog(); void updateTellDog(); void drawTellDog(); void updateParrotWords(); void drawParrotWords();
   void wordRight(int w);
   void parrotDebug() const; bool parrotDebugCmd(const char* cmd);

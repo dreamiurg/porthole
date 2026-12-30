@@ -11,6 +11,7 @@
 #include "api/font8x8_uk.h"
 #include "gfx.h"
 #include "save.h"
+#include "utf8.h"
 
 using namespace parrot;
 static int checks = 0;
@@ -98,6 +99,38 @@ static void rounds() {
   CHECK(fresh >= 1 && fresh <= 3);   // five due first, then new ones; never more than three new
 }
 
+// Playing again the same day: a round has a word already right today only once no other is left, and "More tomorrow!"
+// stands from the moment every word still to learn was right today.
+static void roundsInADay() {
+  Save p{}; eggCame(p, DAY0); hatch(p);
+  const uint16_t d0 = (uint16_t)os::dayOf(DAY0);
+  int words = 0; for (const Word& w : WORDS) words += w.theme != TH_COMMAND;
+  for (int w = 0; w < 5; w++) for (int d = 1; d <= LEARN_DAYS; d++) right(p, w, DAY0 - (uint32_t)d * 86400);   // learned
+  int left = words;
+  for (uint32_t r = 1; left > 0; r++) {
+    int8_t out[ROUND]; pickRound(p, d0, r, out, ROUND);
+    int again = 0; for (int8_t w : out) again += !counts(p, w, d0);
+    CHECK(again == (left < ROUND ? ROUND - left : 0));
+    for (int8_t w : out) { left -= counts(p, w, d0); right(p, w, DAY0); }
+    if (left == 0) CHECK(moreTomorrow(p, d0) && !moreTomorrow(p, (uint16_t)(d0 + 1)));
+  }
+  // still being learned before learned, both before right today
+  Save q{}; eggCame(q, DAY0); hatch(q);
+  for (int w = 0; w < NUM_WORDS; w++) { hits(q, w) = LEARN_DAYS; lastDay(q, w) = d0; }
+  CHECK(!moreTomorrow(q, d0));   // all learned: nothing is waiting
+  hits(q, W_CAT) = 2; lastDay(q, W_CAT) = (uint16_t)(d0 - 1);   // not due for a day
+  lastDay(q, W_FROG) = (uint16_t)(d0 - 1);
+  int8_t out[ROUND]; pickRound(q, d0, 3, out, ROUND);
+  CHECK(out[0] == W_CAT && out[1] == W_FROG && !moreTomorrow(q, d0));
+  right(q, W_CAT, DAY0); CHECK(!moreTomorrow(q, d0));   // that was its last day
+}
+static void firstWordToLearn() {
+  Save p{}; CHECK(firstToLearn(p) == 0);
+  for (int w = 0; w < NUM_WORDS; w++) hits(p, w) = LEARN_DAYS;
+  CHECK(firstToLearn(p) == 0);
+  hits(p, W_FROG) = 1; CHECK(firstToLearn(p) == W_FROG);
+}
+
 static void linesAndSeeds() {
   Save p{}; eggCame(p, DAY0); hatch(p);
   CHECK(pickLine(p, 5) == -1);   // nothing learned: no line
@@ -134,6 +167,9 @@ static void content() {
     CHECK(drawable(WORDS[w].uk) && drawable(WORDS[w].en));
     char two[96]; snprintf(two, sizeof two, "%s! %s!", WORDS[w].uk, WORDS[w].uk); CHECK(fits(two));   // the chick says it twice
     char flip[96]; snprintf(flip, sizeof flip, "%s = %s", WORDS[w].uk, WORDS[w].en); CHECK(fits(flip));
+    char one[48]; snprintf(one, sizeof one, "%s!", WORDS[w].uk);   // Find it's narrower bubble: a line each when said twice
+    char cap[3] = {one[0], one[1], 0}; utf8::upper(cap); memcpy(one, cap, 2);   // as it is said
+    CHECK(WORDS[w].theme == TH_COMMAND || gfx::textWidth(one) <= 92);
     CHECK(gfx::textWidth(WORDS[w].uk) <= 96);   // the words list and a Tell the dog tile
   }
   for (int l = 0; l < NUM_LINES; l++) CHECK(drawable(LINES[l].uk) && fits(LINES[l].uk) && fits(LINES[l].en));
@@ -150,7 +186,7 @@ static void clockNeverSet() {   // day 0 is kept as day 1: one day, not a new on
 
 int main() {
   clockNeverSet();
-  saveRoundTrip(); fromVersion1(); version2AtTheOldSize(); learning(); spacing(); rounds(); linesAndSeeds(); content();
+  saveRoundTrip(); fromVersion1(); version2AtTheOldSize(); learning(); spacing(); rounds(); roundsInADay(); firstWordToLearn(); linesAndSeeds(); content();
   printf("test_parrot: %d checks passed\n", checks);
   return 0;
 }

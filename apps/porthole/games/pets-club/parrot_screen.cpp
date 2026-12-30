@@ -127,7 +127,7 @@ void Game::updateParrot() {
   os::settle(ms_, seedUntil_, 70000); os::settle(ms_, say_.until, 70000);
   if (tapBox(in_, BIRD)) { parrotTalk(); return; }
   if (tapBox(in_, INFO_BTN)) {   // the bubble while it shows (its English), else the words list
-    if (saying()) { flipSay(); say_.until = ms_ + SAY_MS; } else { wordsPage_ = 0; go(SC_PARROT_WORDS); }
+    if (saying()) { flipSay(); say_.until = ms_ + SAY_MS; } else openWords();
     return;
   }
   const uint16_t today = parrot::today(now_);
@@ -235,6 +235,7 @@ static bool latin(const char* s) {   // a name the parrot can say after "При�
   return s && *s && utf8::count(s) == (int)strlen(s);
 }
 static const int BUBBLE_MAX = 120;   // px of text a bubble line holds
+static const int FIND_BUBBLE_MAX = 92;   // and in Find it, between the parrot and the glass's edge
 bool Game::saying() const { return (say_.word >= 0 || say_.line >= 0) && os::before(ms_, say_.until); }
 void Game::sayText(char* out, size_t n) const {
   const Say& s = say_;
@@ -251,7 +252,7 @@ void Game::sayText(char* out, size_t n) const {
 }
 void Game::sayLayout() {   // what is said, wrapped once, whenever it changes
   char t[96]; sayText(t, sizeof t);
-  say_.n = (uint8_t)gfx::wrap(t, BUBBLE_MAX, say_.ln, 2);
+  say_.n = (uint8_t)gfx::wrap(t, screen_ == SC_PARROT_FIND ? FIND_BUBBLE_MAX : BUBBLE_MAX, say_.ln, 2);
   say_.w = (uint8_t)std::max(textWidth(say_.ln[0]), say_.n > 1 ? textWidth(say_.ln[1]) : 0);
 }
 ui::Box Game::bubbleBox(int cx, int top) const {
@@ -379,7 +380,7 @@ void Game::drawWordPic(int w, int cx, int cy) {
 // ---------------------------------------------------------------- Find it: the parrot names, the kid finds
 static const ui::Box FIND_PIC[3] = {{16, 62, 40, 36}, {60, 62, 40, 36}, {104, 62, 40, 36}};
 static const ui::Box AGAIN_BTN = {50, 118, 60, 22};
-static const uint32_t FIND_NEXT_MS = 800, WIGGLE_MS = 700;
+static const uint32_t FIND_NEXT_MS = 800, WIGGLE_MS = 700, WIGGLE_EVERY_MS = 2500;
 void Game::startFind() {
   parrot::pickRound(parrot_, parrot::today(now_), pet::rnd(save_), find_, parrot::ROUND);
   findAt_ = findRight_ = findFirst_ = 0; go(SC_PARROT_FIND); nextFind();
@@ -420,7 +421,7 @@ void Game::updateFind() {
     if (findOpt_[i] == find_[findAt_]) {
       findGot_ = (int8_t)i; findMs_ = ms_; spawn(FIND_PIC[i].x + 20, FIND_PIC[i].y + 18, 0, 5);
       if (!missed_) { findRight_++; findFirst_ |= (uint8_t)(1u << findAt_); wordRight(find_[findAt_]); }
-    } else {   // nothing lost: the parrot says it again and the right one wiggles
+    } else {   // nothing lost: the parrot says it again; the right one is marked and wiggles until it is tapped
       missed_ = true; findMs_ = ms_;
       for (int j = 0; j < 3; j++) if (findOpt_[j] == find_[findAt_]) findWiggle_ = (int8_t)j;
       parrotSay(find_[findAt_], 2, 600000);
@@ -434,7 +435,7 @@ void Game::drawFind() {
     char b[32]; snprintf(b, sizeof b, "All %d found!", parrot::ROUND);   // every word is found; the dots say how
     textCentered(80, 34, b, C_PLUM, 1);
     drawFindDots(44);
-    if (parrot::learningCount(parrot_)) textCentered(80, 108, "More tomorrow!", C_DKBROWN);
+    if (parrot::moreTomorrow(parrot_, parrot::today(now_))) textCentered(80, 108, "More tomorrow!", C_DKBROWN);
     blitScaled(parrotFrame(parrot::lookOf(parrot_), (ms_ / 300) % 2 ? parrot::FLAP : parrot::IDLE), 64, 54, 2);
     if (roundStars_) { snprintf(b, sizeof b, "+%d star%s", roundStars_, roundStars_ == 1 ? "" : "s"); blit(SPR_STAR, 56, 98 - 4); text(66, 98 - 4, b, C_DKBROWN); }
     ui::button(in_, {AGAIN_BTN, "Again", nullptr, C_YELLOW});
@@ -442,12 +443,13 @@ void Game::drawFind() {
     return;
   }
   const PackedSprite& bird = parrotFrame(parrot::lookOf(parrot_), parrot::TALK);
-  blitScaled(bird, 34 - bird.w, 56 - bird.h * 2, 2);
   drawBubble(94, 32, -1);
+  blitScaled(bird, 34 - bird.w, 56 - bird.h * 2, 2);   // over the bubble: the widest word's box reaches the beak
   for (int i = 0; i < 3; i++) {
     const ui::Box& b = FIND_PIC[i];
-    const bool got = findGot_ == i, wig = findWiggle_ == i && ms_ - findMs_ < WIGGLE_MS;
+    const bool got = findGot_ == i, mark = findWiggle_ == i && !got, wig = mark && (ms_ - findMs_) % WIGGLE_EVERY_MS < WIGGLE_MS;
     const int dx = wig ? ((ms_ / 80) % 2 ? 2 : -2) : 0;
+    if (mark) roundRect(b.x + dx - 2, b.y - 2, b.w + 4, b.h + 4, C_ORANGE);   // as its dot will be: found after a miss
     roundRect(b.x + dx, b.y, b.w, b.h, got ? C_GREEN : C_SKY); frame(b.x + dx, b.y, b.w, b.h, got ? C_DKGREEN : C_DKBROWN);
     drawWordPic(findOpt_[i], b.x + dx + b.w / 2, b.y + b.h / 2);
   }
@@ -530,6 +532,7 @@ void Game::drawTellDog() {
 
 // ---------------------------------------------------------------- the words list
 static const int WORDS_A_PAGE = 4;
+void Game::openWords() { wordsPage_ = (uint8_t)(parrot::firstToLearn(parrot_) / WORDS_A_PAGE); go(SC_PARROT_WORDS); }
 static const ui::Box PREV_BTN = {32, 122, 24, 22}, NEXT_BTN = {104, 122, 24, 22};
 void Game::updateParrotWords() {
   if (backButton()) { go(SC_PARROT); return; }
@@ -579,7 +582,7 @@ bool Game::parrotDebugCmd(const char* cmd) {   // "egg": an egg today; "hatchday
     parrot::grow(parrot_);
   } else if (!strcmp(cmd, "find")) { startFind(); return true; }
   else if (!strcmp(cmd, "telldog")) { startTellDog(); return true; }
-  else if (!strcmp(cmd, "parrotwords")) { wordsPage_ = 0; go(SC_PARROT_WORDS); return true; }
+  else if (!strcmp(cmd, "parrotwords")) { openWords(); return true; }
   else return false;
   parrotChanged();
   return true;
