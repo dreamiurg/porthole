@@ -20,6 +20,7 @@ static const PackedSprite* const PARROT_ART[parrot::LOOKS][parrot::POSES] = {
   {&SPR_PARROT_EGG, &SPR_PARROT_EGG, &SPR_PARROT_EGG, &SPR_PARROT_EGG, &SPR_PARROT_EGG},
   {&SPR_PARROT_CHICK_IDLE, &SPR_PARROT_CHICK_TALK, &SPR_PARROT_CHICK_FLAP, &SPR_PARROT_CHICK_TILT, &SPR_PARROT_CHICK_SLEEP},
   {&SPR_PARROT_YOUNG_IDLE, &SPR_PARROT_YOUNG_TALK, &SPR_PARROT_YOUNG_FLAP, &SPR_PARROT_YOUNG_TILT, &SPR_PARROT_YOUNG_SLEEP},
+  {&SPR_PARROT_CHATTERBOX_IDLE, &SPR_PARROT_CHATTERBOX_TALK, &SPR_PARROT_CHATTERBOX_FLAP, &SPR_PARROT_CHATTERBOX_TILT, &SPR_PARROT_CHATTERBOX_SLEEP},
 };
 static const char* const PARROT_NAME_IDEAS[9] = {"Kiwi", "Mango", "Rio", "Polly", "Sunny", "Coco", "Pepper", "Lime", "Peach"};
 static const int ROOM_HOOK_Y = 37, ROOM_BAR_Y = 57;   // the room's swing, inside PARROT_SWING
@@ -28,10 +29,11 @@ static const ui::Box NAME_BTN = {46, 124, 68, 22}, BIG_BIRD = {44, 44, 72, 64};
 // The named parrot's screen: the bird at 2x on its swing, its look and words (a tap opens the list), then Find it, Tell
 // the dog and, after a line, a seed.
 static const int MID_HOOK_Y = 44, MID_BAR_Y = 80;
-static const ui::Box BIRD = {56, 44, 48, 38}, INFO_BTN = {24, 84, 112, 22}, SEED_BTN = {112, 112, 24, 22};
+static const ui::Box BIRD = {56, 44, 48, 38}, INFO_BTN = {18, 84, 124, 22}, SEED_BTN = {112, 112, 24, 22};
 static ui::Box findBtn(bool seed) { return {seed ? 24 : 37, 112, 46, 22}; }   // the row stays centred with no seed
 static ui::Box dogBtn(bool seed) { return {seed ? 72 : 85, 112, 38, 22}; }
 static const uint32_t SEED_MS = 6000;
+static const uint32_t LATE_MS = 700;   // a tap meant for what was just there: the bubble, the seed
 static const uint32_t CRACK_MS = 1200, OUT_MS = 900;
 
 void Game::loadParrot(const SaveSlot& side) {
@@ -42,6 +44,7 @@ void Game::loadParrot(const SaveSlot& side) {
   parrotDirty_ = namingParrot_ = eggGift_ = false;
   parrotAct_ = parrot::IDLE; parrotActUntil_ = 0; nextParrotMs_ = ms_ + 3000; hatchPhase_ = 0;
   say_ = {}; pendingWord_ = lastLine_ = -1; scenes_ = 0; nextSceneMs_ = ms_ + 1500; seedUntil_ = 0;
+  lastMade_ = {}; saidPatterns_ = 0; roomMade_ = helloed_ = false; keptIn_ = 0;
 }
 bool Game::takeSide(const void** data, size_t* len, bool allowed) {
   if (!allowed || !parrotDirty_ || !parrotHere()) return false;
@@ -120,26 +123,35 @@ void Game::drawEggGift() {
 }
 
 // ---------------------------------------------------------------- the parrot's screen
+void Game::giveParrotSeed(uint16_t today) {
+  if (parrot::giveSeed(parrot_, lastLine_, today) && lastMade_.pattern) {
+    parrot::keep(parrot_, lastMade_);
+    if (!strcmp(lastKind_, "made")) keptIn_ = 2;   // its first return is soon, so the kid sees what the seed did
+  }
+  parrotChanged(); seedUntil_ = 0; seedGivenMs_ = ms_;
+  parrotLine(pet::rnd(save_) % 2 ? parrot::L_YUM : parrot::L_THANKS);
+  parrotAct_ = parrot::FLAP; parrotActUntil_ = ms_ + 900; spawn(SEED_BTN.x + 12, SEED_BTN.y, 0, 4);
+  telemetry::emit(svc_, "parrot_seed", {telemetry::P("left", (long)parrot::seedsLeft(parrot_, today)), telemetry::P("kind", lastKind_)});
+}
+void Game::tapInfo() {   // the bubble while it shows (its English), else the words list
+  if (!saying()) { if (ms_ - spokeMs_ >= LATE_MS) openWords(); return; }
+  flipSay(); say_.until = ms_ + sayMs();
+  if (say_.made.pattern && seedShown()) seedUntil_ = say_.until;
+}
 void Game::updateParrot() {
-  if (backButton()) { go(SC_HOME); return; }
+  if (backButton()) { helloed_ = false; go(SC_HOME); return; }
   if (!parrot_.hatched) { updateHatch(); return; }
   if (!parrot::named(parrot_)) { updateUnnamed(); return; }
   os::settle(ms_, seedUntil_, 70000); os::settle(ms_, say_.until, 70000);
+  if (saying()) spokeMs_ = ms_;
   if (tapBox(in_, BIRD)) { parrotTalk(); return; }
-  if (tapBox(in_, INFO_BTN)) {   // the bubble while it shows (its English), else the words list
-    if (saying()) { flipSay(); say_.until = ms_ + SAY_MS; } else openWords();
-    return;
-  }
+  if (tapBox(in_, INFO_BTN)) { tapInfo(); return; }
   const uint16_t today = parrot::today(now_);
   const bool seed = seedShown();
   if (ui::clicked(in_, findBtn(seed))) { startFind(); return; }
-  if (ui::clicked(in_, dogBtn(seed))) { tellDogOrSay(); return; }
-  if (seed && ui::clicked(in_, SEED_BTN)) {
-    parrot::giveSeed(parrot_, lastLine_, today); parrotChanged(); seedUntil_ = 0;
-    parrotLine(pet::rnd(save_) % 2 ? parrot::L_YUM : parrot::L_THANKS);
-    parrotAct_ = parrot::FLAP; parrotActUntil_ = ms_ + 900; spawn(SEED_BTN.x + 12, SEED_BTN.y, 0, 4);
-    telemetry::emit(svc_, "parrot_seed", {telemetry::P("left", (long)parrot::seedsLeft(parrot_, today))});
-  }
+  const bool twice = ms_ - seedGivenMs_ < LATE_MS && tapBox(in_, SEED_BTN);   // Dog slides under a double tap on the seed
+  if (!twice && ui::clicked(in_, dogBtn(seed))) { tellDogOrSay(); return; }
+  if (seed && ui::clicked(in_, SEED_BTN)) giveParrotSeed(today);
 }
 void Game::updateUnnamed() {
   if (hatchPhase_ == 2 && ms_ - hatchMs_ <= OUT_MS) return;   // the chick hops out: Name me is not up yet
@@ -184,12 +196,7 @@ void Game::drawParrot() {
     drawParrotOnSwing(80 + sway, MID_BAR_Y, 2, pose);
     if (pose == parrot::SLEEP) textCentered(108, 50 - (int)((ms_ / 400) % 3), "z Z", C_NAVY);
     if (saying()) drawBubble(80, INFO_BTN.y, 80);
-    else {   // learned (the look shows on the swing); before the first, the words on their way
-      char b[32]; const int n = parrot::learnedCount(parrot_), on = parrot::learningCount(parrot_);
-      if (!n && on) snprintf(b, sizeof b, "Learning %d", on);
-      else snprintf(b, sizeof b, "%d word%s", n, n == 1 ? "" : "s");
-      ui::button(in_, {INFO_BTN, b, nullptr, C_CREAM});
-    }
+    else { char b[32]; parrotGoal(b, sizeof b); ui::button(in_, {INFO_BTN, b, nullptr, C_CREAM}); }
     const bool seed = seedShown();
     ui::button(in_, {findBtn(seed), "Find it", nullptr, C_YELLOW});
     ui::button(in_, {dogBtn(seed), "Dog", nullptr, C_ORANGE});
@@ -197,6 +204,13 @@ void Game::drawParrot() {
       { ui::button(in_, {SEED_BTN, nullptr, nullptr, C_PEACH}); blitScaled(SPR_SEED, SEED_BTN.x + 8, SEED_BTN.y + 5, 2); }
   }
   drawBackButton();
+}
+void Game::parrotGoal(char* out, size_t n) const {   // learned, of those the next look takes; before the first, the words on their way
+  const int have = parrot::learnedCount(parrot_), on = parrot::learningCount(parrot_);
+  const parrot::Look look = parrot::lookOf(parrot_);
+  if (!have && on) snprintf(out, n, "Learning %d", on);
+  else if (look >= parrot::CHATTERBOX) snprintf(out, n, "%d words learned", have);
+  else snprintf(out, n, "%d of %d words", have, look == parrot::YOUNG ? parrot::CHATTERBOX_WORDS : parrot::YOUNG_WORDS);
 }
 void Game::drawHatch() {
   if (hatchPhase_ == 2) {   // out: the chick says hello, then the kid names it
@@ -236,7 +250,7 @@ static bool latin(const char* s) {   // a name the parrot can say after "При�
 }
 static const int BUBBLE_MAX = 120;   // px of text a bubble line holds
 static const int FIND_BUBBLE_MAX = 92;   // and in Find it, between the parrot and the glass's edge
-bool Game::saying() const { return (say_.word >= 0 || say_.line >= 0) && os::before(ms_, say_.until); }
+bool Game::saying() const { return (say_.word >= 0 || say_.line >= 0 || say_.made.pattern) && os::before(ms_, say_.until); }
 void Game::sayText(char* out, size_t n) const {
   const Say& s = say_;
   if (s.word >= 0) {
@@ -246,6 +260,7 @@ void Game::sayText(char* out, size_t n) const {
     if (s.count > 1) snprintf(out, n, "%s! %s!", w, w); else snprintf(out, n, "%s!", w);
     return;
   }
+  if (s.made.pattern) { parrot::madeText(s.made, s.flip, out, n); return; }
   const parrot::Line& l = LINES[s.line];
   if (s.name[0] && s.line == parrot::L_HELLO) snprintf(out, n, s.flip ? "Hello, %s!" : "Привіт, %s!", s.name);
   else snprintf(out, n, "%s", s.flip ? l.en : l.uk);
@@ -260,6 +275,16 @@ ui::Box Game::bubbleBox(int cx, int top) const {
   return {cx - bw / 2, top, bw, say_.n == 2 ? 24 : 22};
 }
 ui::Box Game::roomBubble() const { ui::Box b = bubbleBox(80, 0); b.y = 83 - b.h; return b; }   // above the dog's box (85)
+// A line of the bubble. In a made-up one the parrot's Ukrainian words stand out from the English around them.
+static void bubbleLine(int cx, int y, const char* s, uint8_t ink, bool mixed) {
+  if (!mixed) { textCentered(cx, y, s, ink); return; }
+  int x = cx - textWidth(s) / 2;
+  while (*s) {
+    char part[40]; size_t n = strcspn(s, " "); n += s[n] == ' ';
+    memcpy(part, s, n); part[n] = 0; s += n;
+    x = text(x, y, part, (uint8_t)part[0] >= 0x80 ? C_PLUM : C_DKBROWN);
+  }
+}
 void Game::drawBubble(int cx, int top, int tipX) {
   ui::Box b = top < 0 ? roomBubble() : bubbleBox(cx, top);
   roundRect(b.x, b.y, b.w, b.h, C_CREAM); frame(b.x, b.y, b.w, b.h, C_DKBROWN);
@@ -270,9 +295,10 @@ void Game::drawBubble(int cx, int top, int tipX) {
     for (int i = 0; i < 3; i++) { rect(b.x - 1 - i, b.y + b.h / 2 - (2 - i), 1, 2 * (2 - i) + 1, C_CREAM); pixel(b.x - 1 - i, b.y + b.h / 2 - (3 - i), C_DKBROWN); pixel(b.x - 1 - i, b.y + b.h / 2 + (3 - i), C_DKBROWN); }
     pixel(b.x - 4, b.y + b.h / 2, C_DKBROWN);
   }
+  if (say_.kept) blitScaled(SPR_SEED, b.x - SPR_SEED.w, b.y - SPR_SEED.h, 2);   // the seed that kept it, on the corner
   const uint8_t ink = say_.flip ? C_NAVY : C_PLUM;
-  if (say_.n == 1) textCentered(b.x + b.w / 2, b.y + (b.h - 8) / 2, say_.ln[0], ink);
-  else { textCentered(b.x + b.w / 2, b.y + 3, say_.ln[0], ink); textCentered(b.x + b.w / 2, b.y + 13, say_.ln[1], ink); }
+  const bool mixed = say_.made.pattern && !say_.flip;
+  for (int i = 0; i < say_.n; i++) bubbleLine(b.x + b.w / 2, b.y + (say_.n == 1 ? (b.h - 8) / 2 : 3 + i * 10), say_.ln[i], ink, mixed);
 }
 void Game::flipSay() { say_.flip = !say_.flip; sayLayout(); }
 void Game::parrotSay(int word, int count, uint32_t holdMs) {
@@ -290,7 +316,7 @@ void Game::parrotLine(int line, const char* name) {
 void Game::roomSayFlip() {
   if (pendingWord_ >= 0 && !os::before(ms_, toastUntil_)) { parrotNames(pendingWord_); pendingWord_ = -1; }   // back from what was tapped (and its toast)
   os::settle(ms_, say_.until, 70000);
-  if (saying() && !say_.flip && say_.until - ms_ <= SAY_MS / 2) flipSay();
+  if (saying() && !say_.flip && say_.until - ms_ <= sayMs() / 2) flipSay();
 }
 // A room thing the kid tapped: the parrot says its word, if it is out of the egg and awake. What the tap did stays.
 void Game::parrotNames(int word) {
@@ -299,8 +325,21 @@ void Game::parrotNames(int word) {
   const parrot::Word& w = parrot::WORDS[word];
   telemetry::emit(svc_, "parrot_object", {telemetry::P("object", w.theme == parrot::TH_ROOM ? w.en : "other")});
 }
-// A few times a visit: good morning (once a day), a trick called in the pack's language that the dog then does, or the
-// word for what the dog wants.
+// One line a Chatterbox makes up, at most once a visit.
+bool Game::madeScene() {
+  if (roomMade_ || parrot::lookOf(parrot_) < parrot::CHATTERBOX || !(pet::rnd(save_) % 2) || !sayMade()) return false;
+  roomMade_ = true; scenes_++;
+  return true;
+}
+// A trick called in the pack's language, that the dog then does.
+bool Game::trickScene() {
+  if (!(pet::rnd(save_) % 2) || !pet::learnedTrickCount(save_) || dogAct_ == 10) return false;
+  const int t = pet::randomLearnedTrick(save_);
+  parrotSay(parrot::commandWord(t), 1); startTrickShow(t); scenes_++;
+  return true;
+}
+// A few times a visit: good morning (once a day), one line a Chatterbox makes up, a trick called in the pack's language
+// that the dog then does, or the word for what the dog wants.
 void Game::parrotScenes() {
   os::settle(ms_, nextSceneMs_, 120000);
   if (!parrot_.hatched || parrotAsleep() || scenes_ >= 3 || saying() || os::before(ms_, nextSceneMs_)) return;
@@ -310,31 +349,73 @@ void Game::parrotScenes() {
     parrotLine(latin(save_.kidName) ? parrot::L_HELLO : parrot::L_MORNING, save_.kidName); parrot_.greetDay = today; parrotChanged(); scenes_++;
     return;
   }
+  if (madeScene()) return;
   if (!save_.hasDog || save_.asleep) return;
-  if (pet::rnd(save_) % 2 && pet::learnedTrickCount(save_) && dogAct_ != 10) {
-    const int t = pet::randomLearnedTrick(save_);
-    parrotSay(parrot::commandWord(t), 1); startTrickShow(t); scenes_++;
-    return;
-  }
+  if (trickScene()) return;
   const Want w = pet::computeWant(save_, now_);
   if (w == WANT_FOOD) { parrotSay(parrot::W_BONE); scenes_++; }
   else if (w == WANT_PLAY) { parrotSay(parrot::W_BALL); scenes_++; }
 }
 // A tap on the parrot on its screen: the chick says a word it knows twice; the young parrot a line, a word or hello to
-// the dog. With nothing learned yet, hello.
+// the dog; the Chatterbox a line it made up, two times in three. With nothing learned yet, hello.
 void Game::parrotTalk() {
   if (parrotAsleep()) { parrotLine(parrot::L_NIGHT); return; }   // sleepy: good night
+  lastLine_ = -1;
+  const char* made = parrot::lookOf(parrot_) >= parrot::CHATTERBOX && pet::rnd(save_) % 3 ? sayMade() : nullptr;
+  lastKind_ = made ? made : sayKnown();
+  lastMade_ = say_.made;
+  seedUntil_ = ms_ + (made ? MADE_MS : SEED_MS);
+  telemetry::emit(svc_, "parrot_tap", {telemetry::P("look", (long)parrot::lookOf(parrot_)), telemetry::P("learned", (long)parrot::learnedCount(parrot_)), telemetry::P("kind", lastKind_)});
+}
+// Hello to the dog: never twice in a row, and once a visit to the page when grown up.
+bool Game::helloDue() const {
+  if (!save_.hasDog || !latin(save_.petName)) return false;
+  return parrot::lookOf(parrot_) >= parrot::CHATTERBOX ? !helloed_ : strcmp(lastKind_, "hello") != 0;
+}
+const char* Game::sayKnown() {
   int known[parrot::NUM_WORDS], n = 0;
   for (int w = 0; w < parrot::NUM_WORDS; w++) if (parrot::learned(parrot_, w)) known[n++] = w;
   const bool young = parrot::lookOf(parrot_) >= parrot::YOUNG;
-  const int r = (int)(pet::rnd(save_) % 3), line = young ? parrot::pickLine(parrot_, pet::rnd(save_)) : -1;
-  lastLine_ = -1;
-  if (young && r == 0 && line >= 0) { parrotLine(line); lastLine_ = (int8_t)line; }
-  else if (young && r == 1 && save_.hasDog && latin(save_.petName)) parrotLine(parrot::L_HELLO, save_.petName);
-  else if (n) parrotSay(known[pet::rnd(save_) % (uint32_t)n]);
-  else parrotLine(parrot::L_HELLO);
-  seedUntil_ = ms_ + SEED_MS;
-  telemetry::emit(svc_, "parrot_tap", {telemetry::P("look", (long)parrot::lookOf(parrot_)), telemetry::P("learned", (long)n)});
+  int r = (int)(pet::rnd(save_) % 3);
+  if (r == 1 && !helloDue()) r = pet::rnd(save_) % 2 ? 0 : 2;   // a line or a word takes its turn
+  const int line = young ? parrot::pickLine(parrot_, pet::rnd(save_)) : -1;
+  if (young && r == 0 && line >= 0) { parrotLine(line); lastLine_ = (int8_t)line; return "line"; }
+  if (young && r == 1) { parrotLine(parrot::L_HELLO, save_.petName); helloed_ = true; return "hello"; }
+  if (n) { parrotSay(known[pet::rnd(save_) % (uint32_t)n]); return "word"; }
+  parrotLine(parrot::L_HELLO);
+  return "hello";
+}
+// A line made up by chance, whole in the bubble in both its forms. About one in twenty is too long and is drawn again.
+bool Game::newLine(parrot::Made& m) {
+  for (int tries = 0; tries < 40; tries++) {
+    if (tries == 20) saidPatterns_ = 0;   // the few patterns left hold only long words
+    if (!parrot::makeLine(parrot_, pet::rnd(save_), saidPatterns_, m)) return false;
+    bool fits = m.pattern != lastMade_.pattern;   // not the last one again when all were said
+    for (bool english : {false, true}) {
+      char t[96], ln[3][40]; parrot::madeText(m, english, t, sizeof t);
+      fits &= gfx::wrap(t, BUBBLE_MAX, ln, 3) <= 2;
+    }
+    if (fits) return true;
+  }
+  return false;
+}
+// One in four is a line that got a seed. A line's first return is the second made-up one after its seed. Its kind,
+// nullptr when there is none to say.
+const char* Game::sayMade() {
+  parrot::Made m = parrot_.kept[0];
+  const bool waits = keptIn_ > 0, back = waits && --keptIn_ == 0;
+  const bool kept = back || (!waits && pet::rnd(save_) % 4 == 0 && parrot::pickKept(parrot_, pet::rnd(save_), m)
+                    && m.pattern != lastMade_.pattern);   // never twice in a row
+  if (!kept && !newLine(m)) return nullptr;
+  saidPatterns_ |= parrot::saidBit(m);
+  say_ = {}; say_.made = m; say_.kept = kept;
+  say_.until = ms_ + MADE_MS; parrotAct_ = parrot::TALK; parrotActUntil_ = ms_ + 900; sayLayout();
+  return kept ? "kept" : "made";
+}
+void Game::parrotGrew(int before) {
+  if (parrot::lookOf(parrot_) == before) return;
+  parrotStage(svc_, parrot::lookOf(parrot_)); toast("Your parrot grew!", 4000); parrotChanged();
+  nextSceneMs_ = ms_ + 5000;   // no bubble under the news
 }
 void Game::wordRight(int w) {
   const int look = parrot::lookOf(parrot_);
@@ -344,7 +425,7 @@ void Game::wordRight(int w) {
     if (textWidth(t) > 140) snprintf(t, sizeof t, "New: %s!", parrot::WORDS[w].uk);
     toast(t);
   }
-  if (parrot::lookOf(parrot_) != look) { parrotStage(svc_, parrot::lookOf(parrot_)); toast("Your parrot grew!"); }
+  parrotGrew(look);
   parrotChanged();
 }
 
@@ -441,9 +522,11 @@ void Game::drawFind() {
     char b[32]; snprintf(b, sizeof b, "All %d found!", parrot::ROUND);   // every word is found; the dots say how
     textCentered(80, 34, b, C_PLUM, 1);
     drawFindDots(44);
-    if (parrot::moreTomorrow(parrot_, parrot::today(now_))) textCentered(80, 108, "More tomorrow!", C_DKBROWN);
+    const bool more = parrot::moreTomorrow(parrot_, parrot::today(now_));
+    if (more) textCentered(80, 108, "More tomorrow!", C_DKBROWN);
     blitScaled(parrotFrame(parrot::lookOf(parrot_), (ms_ / 300) % 2 ? parrot::FLAP : parrot::IDLE), 64, 54, 2);
     if (roundStars_) { snprintf(b, sizeof b, "+%d star%s", roundStars_, roundStars_ == 1 ? "" : "s"); blit(SPR_STAR, 56, 98 - 4); text(66, 98 - 4, b, C_DKBROWN); }
+    else if (!more) textCentered(80, 98 - 4, "More stars tomorrow!", C_DKBROWN);   // the day's stars for play are used up
     ui::button(in_, {AGAIN_BTN, "Again", nullptr, C_YELLOW});
     drawBackButton();
     return;
@@ -571,10 +654,11 @@ void Game::drawParrotWords() {
 void Game::parrotDebug() const {
   char t[96] = ""; if (saying()) sayText(t, sizeof t);
   printf("parrot: here=%d look=%d hatched=%d named=%d hatch_due=%d asleep=%d pose=%d phase=%d name=%s learned=%d say=\"%s\" "
-         "find_at=%d find_right=%d find_word=%d dog_phase=%d dog_trick=%d seeds=%d\n", parrotHere(),
+         "find_at=%d find_right=%d find_word=%d dog_phase=%d dog_trick=%d seeds=%d made=%d kept=%d,%d,%d,%d\n", parrotHere(),
          (int)parrot::lookOf(parrot_), parrot_.hatched, parrot::named(parrot_), parrot::hatchDue(parrot_, now_),
          parrotAsleep(), parrotPose(), hatchPhase_, parrot_.name, parrot::learnedCount(parrot_), t, findAt_, findRight_,
-         findAt_ < parrot::ROUND ? find_[findAt_] : -1, dogPhase_, dogTrick_, parrot::seedsLeft(parrot_, parrot::today(now_)));
+         findAt_ < parrot::ROUND ? find_[findAt_] : -1, dogPhase_, dogTrick_, parrot::seedsLeft(parrot_, parrot::today(now_)),
+         saying() ? say_.made.pattern : 0, parrot_.kept[0].pattern, parrot_.kept[1].pattern, parrot_.kept[2].pattern, parrot_.kept[3].pattern);
 }
 bool Game::parrotDebugCmd(const char* cmd) {   // "egg": an egg today; "hatchday": an egg from yesterday; "chick", "young"
   if (!strcmp(cmd, "egg")) parrot::eggCame(parrot_, now_);
@@ -585,7 +669,6 @@ bool Game::parrotDebugCmd(const char* cmd) {   // "egg": an egg today; "hatchday
   } else if (!strncmp(cmd, "words ", 6)) {   // the first N words learned, three days ago
     const uint16_t today = parrot::today(now_);
     for (int w = 0; w < parrot::NUM_WORDS && w < atoi(cmd + 6); w++) { parrot::hits(parrot_, w) = parrot::LEARN_DAYS; parrot::lastDay(parrot_, w) = (uint16_t)(today - 3); }
-    parrot::grow(parrot_);
   } else if (!strcmp(cmd, "find")) { startFind(); return true; }
   else if (!strcmp(cmd, "telldog")) { startTellDog(); return true; }
   else if (!strcmp(cmd, "parrotwords")) { openWords(); return true; }

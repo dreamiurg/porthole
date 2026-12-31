@@ -200,6 +200,82 @@ static void content() {
   CHECK(fits("Привіт, WWWWWWWW!"));   // the widest name after hello
 }
 
+// Every pattern with every pair of words its slots take, in Ukrainian and in English: whole, drawable, and nearly always
+// two lines of the bubble (the screen draws the others again).
+static bool twoLines(const char* t) { char ln[3][40]; return gfx::wrap(t, 120, ln, 3) <= 2; }
+static void madeLine(const Made& m, int& all, int& longOnes) {
+  bool whole = true;
+  for (bool english : {false, true}) {
+    char t[96]; madeText(m, english, t, sizeof t);
+    CHECK(drawable(t) && strlen(t) < sizeof t - 1 && !strchr(t, '{') && !strchr(t, '}') && !strstr(t, "  "));
+    for (int s = 0; slotOf(m.pattern, s); s++) CHECK(strstr(t, english ? WORDS[m.word[s]].en : WORDS[m.word[s]].uk));
+    for (const char* bad : {" a a", " a e", " a i", " a o", " a u"}) CHECK(!english || !strstr(t, bad));
+    whole &= twoLines(t);
+  }
+  all++; longOnes += !whole;
+}
+static void everyPair(int i, int& all, int& longOnes) {
+  const char k0 = slotOf(i, 0), k1 = slotOf(i, 1);
+  CHECK(k0 && k0 != k1 && (!k1 || !slotOf(i, 2)));   // one or two slots, of different kinds
+  for (int a = 0; a < NUM_WORDS; a++) for (int b = 0; b < (k1 ? NUM_WORDS : 1); b++)
+    if (slotTakes(k0, a) && (!k1 || slotTakes(k1, b))) madeLine({(uint8_t)i, {(uint8_t)a, (uint8_t)b}}, all, longOnes);
+}
+static void everyMadeLine() {
+  int all = 0, longOnes = 0;
+  for (int i = 1; i <= NUM_PATTERNS; i++) everyPair(i, all, longOnes);
+  CHECK(all > 5000 && longOnes * 10 < all);
+  for (int w = 0; w < NUM_WORDS; w++) {   // a word fits one kind of slot; the parrot, colours, numbers and commands none
+    int n = 0; for (char k : {'A', 'F', 'C', 'B', 'O', 'T', 'G'}) n += slotTakes(k, w);
+    const Theme t = WORDS[w].theme;
+    CHECK(n == (w != W_PARROT && t != TH_COMMAND && t != TH_COLOR && t != TH_NUMBER));
+  }
+  char t[96]; madeText({17, {W_COW, W_UMBRELLA}}, true, t, sizeof t); CHECK(!strcmp(t, "The cow gave me an umbrella. Why?"));
+  madeText({17, {W_COW, W_UMBRELLA}}, false, t, sizeof t); CHECK(!strcmp(t, "The корова gave me a парасолька. Why?"));
+}
+// Made only from learned words, and no pattern again before every other that can be filled.
+static int fillable(const Save& p) {   // the patterns said before one comes again
+  uint64_t said = 0; Made m{}; int n = 0;
+  for (uint32_t r = 1; makeLine(p, r, said, m); r++, n++) {
+    if (said & saidBit(m)) return -1;
+    if (!said && n) return n;
+    said |= saidBit(m);
+  }
+  return 0;
+}
+static void makingLines() {
+  Save p{}; eggCame(p, DAY0); hatch(p);
+  uint64_t said = 0; Made m{};
+  CHECK(!makeLine(p, 1, said, m) && !fillable(p));   // nothing learned
+  for (int w : {W_COW, W_CHEESE, W_RED, W_PARROT}) hits(p, w) = LEARN_DAYS;
+  for (uint32_t r = 0; r < 300; r++) {
+    CHECK(makeLine(p, r, said, m) && !(said & saidBit(m)));
+    for (int s = 0; slotOf(m.pattern, s); s++) CHECK(m.word[s] == W_COW || m.word[s] == W_CHEESE);
+    said |= saidBit(m);
+  }
+  const int few = fillable(p);
+  for (int w = 0; w < NUM_WORDS; w++) hits(p, w) = LEARN_DAYS;
+  CHECK(few > 0 && few < NUM_PATTERNS && fillable(p) == NUM_PATTERNS);
+}
+static void keptLines() {
+  Save p{}; CHECK(load(PARROT_SAVE_V1, sizeof PARROT_SAVE_V1, p));
+  Made m{}; CHECK(!pickKept(p, 0, m));   // an older save has none
+  Save z{}, v2{}; eggCame(z, DAY0); seal(z); CHECK(load(&z, sizeof z, v2) && !pickKept(v2, 0, m));   // nor one of version 2 with the bytes still zero
+  for (uint8_t i = 1; i <= KEPT + 1; i++) keep(p, {i, {W_COW, W_HAT}});
+  CHECK(p.kept[0].pattern == KEPT + 1 && p.kept[KEPT - 1].pattern == 2);   // the oldest went
+  keep(p, {3, {W_COW, W_HAT}});
+  CHECK(p.kept[0].pattern == 3 && p.kept[1].pattern == 5 && p.kept[2].pattern == 4 && p.kept[3].pattern == 2);   // kept once
+  seal(p); Save q{}; CHECK(load(&p, sizeof p, q) && !memcmp(p.kept, q.kept, sizeof p.kept) && !memcmp(p.hits, q.hits, sizeof p.hits));
+  q.kept[0] = {200, {W_COW, W_HAT}}; q.kept[1] = {1, {W_COW, 95}}; q.kept[2] = {1, {200, W_HAT}};   // not this build's: never said
+  for (uint32_t r = 0; r < 20; r++) CHECK(pickKept(q, r, m) && m.pattern == 2);
+}
+static void growingUp() {
+  Save p{}; eggCame(p, DAY0); hatch(p);
+  for (int w = 0; w < CHATTERBOX_WORDS - 1; w++) hits(p, w) = LEARN_DAYS;
+  grow(p); CHECK(lookOf(p) == YOUNG);
+  hits(p, W_FOX) = LEARN_DAYS - 1; lastDay(p, W_FOX) = 1;
+  CHECK(right(p, W_FOX, DAY0) && lookOf(p) == CHATTERBOX);   // the 50th
+}
+
 static void clockNeverSet() {   // day 0 is kept as day 1: one day, not a new one each time
   Save p{}; eggCame(p, 100);
   CHECK(!hatchDue(p, 200) && hatchDue(p, 2 * 86400));
@@ -211,6 +287,7 @@ static void clockNeverSet() {   // day 0 is kept as day 1: one day, not a new on
 int main() {
   clockNeverSet();
   saveRoundTrip(); fromVersion1(); version2AtTheOldSize(); learning(); spacing(); rounds(); pastTheFirstPack(); roundsInADay(); picturesBeside(); firstWordToLearn(); linesAndSeeds(); content();
+  everyMadeLine(); makingLines(); keptLines(); growingUp();
   printf("test_parrot: %d checks passed\n", checks);
   return 0;
 }

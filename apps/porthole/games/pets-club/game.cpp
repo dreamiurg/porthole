@@ -108,7 +108,7 @@ const Book& Game::curBook() const { return books::at(L(lang_), shelf_[bookSel_ <
 
 void Game::go(Screen s) {   // a tap acts on one screen only
   if (s == SC_LITTLE_ASK) shownMs_ = ms_;
-  say_ = {};   // the parrot's bubble belongs to the screen it was said on
+  say_ = {}; seedUntil_ = 0;   // the parrot's bubble, and the seed for it, belong to the screen it was said on
   screen_ = s; screenMs_ = ms_; toastUntil_ = 0; in_.tap = in_.pressed = in_.longPress = false; gate_.shown(ms_);
   yesHold_ = {}; buyHold_ = {}; shortBy_ = 0; bounceUntil_ = 0;
 }
@@ -664,6 +664,8 @@ void Game::updateHome() {
   roomSayFlip();   // the parrot's word, then its English; a word waiting is said
   if (tapBox(in_, DOOR)) { pendingWord_ = parrot::W_DOOR; go(SC_STREET); return; }   // the front door: Paw Street, from an empty room too
   if (save_.wallCount && ui::clicked(in_, WALL)) { go(SC_WALL); return; }   // the frames: Farm friends, however long pressed
+  const int look = parrot::lookOf(parrot_);
+  parrot::grow(parrot_); parrotGrew(look);   // words learned before this build knew the look they earn
   parrotScenes();
   if (parrotTapped()) return;   // the swing: the parrot's own screen, from an empty room too (it stays with the kid)
   if (!save_.hasDog) { updateEmptyRoom(); return; }
