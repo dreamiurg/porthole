@@ -44,7 +44,7 @@ struct View {
   int range, up;            // scope.h RANGE_MI index; Save::up (which way is at the top)
   bool metric;              // Save::metric
   bool show[SHOWS];         // what a plane's label shows, by SHOW_*
-  bool newColors;           // Kid news: a red dot on the way to the colors
+  bool newColors;           // Kid news: a red dot on the menu button and the Colors button
   bool signDown;            // the sign at 12 o'clock pressed
   int ageSec;               // whole seconds since the planes were fetched: they are drawn flown on that far
   const char* spot;         // the menu's "Home 47.62, -122.35"

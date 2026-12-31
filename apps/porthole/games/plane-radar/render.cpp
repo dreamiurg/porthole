@@ -74,9 +74,11 @@ void note(const char* s) {
   font::textBox(b, s, CX - b.w / 2, NOTE_Y - h / 2, CALL);
 }
 
-void menuButton() {   // the scope's middle: three bars on a small amber disc; it answers taps out to MENU_HIT
+void menuButton(bool newColors) {   // the scope's middle: three bars on a small amber disc; it answers taps out to MENU_HIT
   disc(MENU_CX * 3, MENU_CY * 3, MENU_R * 3, HOME_C);
   for (int k = -1; k <= 1; k++) roundBox({CX - 9, CY + k * 6 - 1, CX + 9, CY + k * 6 + 2}, 0, BG);
+  constexpr int R = MENU_R + 3;   // the dot on the rim, the bars in sight
+  if (newColors) ui::newDot565({MENU_CX - R, MENU_CY - R, 2 * R, 2 * R});
 }
 
 void plane(const air::Plane& p, Placed at, int up) {
@@ -84,8 +86,8 @@ void plane(const air::Plane& p, Placed at, int up) {
   if (!at.inside) { disc(at.x, at.y, 6, c); return; }
   const float heading = screenDeg(p.trackDeg, up), k = p.kind == air::K_SMALL ? 0.65f : 1.0f;
   const Pt mid = {at.x, at.y}, nose = along(mid, heading, 20 * k), back = along(mid, heading, -10 * k);
-  // The speed line: about a minute's flight, cut where it leaves the ring.
-  Pt end = along(nose, heading, fminf(48, p.knots / 8.0f));
+  // The speed line: it grows up to 576 knots, past nearly every jet, so any two compare; cut where it leaves the ring.
+  Pt end = along(nose, heading, fminf(48, p.knots / 12.0f));
   for (int i = 0; i < 12 && (end.x - CX) * (end.x - CX) + (end.y - CY) * (end.y - CY) > RING * RING; i++)
     end = {(end.x + nose.x) / 2, (end.y + nose.y) / 2};
   if (p.knots > 0) bar(nose, end, 2, c);
@@ -133,7 +135,7 @@ void live(const View& v, bool words) {   // words false: the planes alone (under
     const float km = p.knots * 1.852f / 3600 * (float)v.ageSec;
     at[i] = place(p.eastKm + sinf(p.trackDeg * DEG) * km, p.northKm + cosf(p.trackDeg * DEG) * km, v.up, ringKm);
   }
-  menuButton();   // under the planes: the one right over home stays in sight
+  menuButton(v.newColors);   // under the planes: the one right over home stays in sight
   for (int i = 0; i < s.n; i++) plane(s.planes[i], at[i], v.up);
   if (!words) return;
   if (!s.n) { note("No planes nearby right now."); return; }
@@ -202,9 +204,9 @@ void colors(const View& v) {
     keyWords(i, KIND[i]);
   }
   p.kind = air::K_AIRLINER;
-  p.knots = 300;
+  p.knots = 450;
   plane(p, {KEY_X - 24, keyY(3), true}, 0);
-  keyWords(3, "Its way. Long = fast");
+  keyWords(3, "Goes here. Long=fast");
   keyWords(4, "Plane farther away");
   char alt[12];
   altText(8650, v.metric, alt, sizeof alt);
@@ -230,7 +232,7 @@ void draw(const View& v) {   // the menu pages' sign goes back to the scope; eve
     const bool words = v.page != P_CARD;   // the card's text covers the scope's
     scope(v);
     if (v.snap->state == air::S_LIVE) live(v, words);
-    else { menuButton(); if (words) note(stateText(v.snap->state)); }
+    else { menuButton(v.newColors); if (words) note(stateText(v.snap->state)); }
     if (v.page == P_CARD) howto::draw(*v.card, LINES, LOOK);
   }
   ui::sign565(inMenu, v.signDown);

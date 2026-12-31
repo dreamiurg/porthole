@@ -21,7 +21,7 @@ struct Save {
   uint8_t hideCall;   // 1: no flight number beside the planes
   uint8_t hideRoute;  // 1: no SEA-SFO
   uint8_t hideAlt;    // 1: no altitude
-  uint8_t metric;     // 1: meters and kilometers. Was reserved[0], zero in every save before it: feet and miles
+  uint8_t metric;     // 1: meters and kilometers. Was reserved[0], zero in every save before it, so no new version
   uint8_t reserved[2];   // zero; explicit so the layout has no hidden padding
   uint32_t crc;
 };
