@@ -46,7 +46,7 @@ void clear() { roundBox(FULL, 0, BG); }
 constexpr int TOP_R = 148;
 Pt cardinal(int i, int up) { return along({CX, CY}, screenDeg(i * 90.0f, up), i == up ? TOP_R : CARD_R); }
 
-void scope(int up, int range) {
+void scope(const View& v) {
   clear();
   for (int k = 4; k >= 1; k--) {   // outer ring bright, inner ones faint; each a ring, outside in
     disc(CX, CY, RING * k / 4, k == 4 ? RING_C : FAINT);
@@ -57,11 +57,11 @@ void scope(int up, int range) {
   for (int y = CY - RING; y < CY + RING; y++) span(y, CX - 1, CX + 1, FAINT);
   static const char* const CARD[] = {"N", "E", "S", "W"};
   for (int i = 0; i < 4; i++) {
-    const Pt p = cardinal(i, up);
+    const Pt p = cardinal(i, v.up);
     textAt(radar::FONT24, CARD[i], p.x, p.y, LETTER);
   }
   char buf[12];
-  rangeText(range, buf, sizeof buf);
+  rangeText(v.range, v.metric, buf, sizeof buf);
   font::text(radar::FONT24, buf, RANGE_X, RANGE_Y, RANGE_C);
 }
 
@@ -100,12 +100,14 @@ int lastSide(const Memory& m, uint32_t key) {
   return -1;
 }
 
+constexpr uint16_t LINE_C[SHOWS] = {CALL, ROUTE, ALT};   // a label's words
+
 // A plane's label: the lines picked in the menu that it has (flight, route, altitude), one under the other.
-void tag(const air::Plane& p, Placed at, const bool* show, Memory& m) {
+void tag(const air::Plane& p, Placed at, const View& v, Memory& m) {
+  const bool* show = v.show;
   char alt[12];
-  altText(p.altFt, alt, sizeof alt);
+  altText(p.altFt, v.metric, alt, sizeof alt);
   const char* line[SHOWS] = {p.call, p.route, alt};
-  const uint16_t ink[SHOWS] = {CALL, ROUTE, ALT};
   const font::Font& f = radar::FONT18;
   int w = 0, n = 0;
   for (int i = 0; i < SHOWS; i++)
@@ -118,17 +120,18 @@ void tag(const air::Plane& p, Placed at, const bool* show, Memory& m) {
   m.avoid({t.x - 3, t.y - 2, t.x + w + 3, t.y + n * f.lineHeight + 2});
   roundBox({t.x - 3, t.y - 1, t.x + w + 3, t.y + n * f.lineHeight + 1}, 4, BG);   // a backing: no ring or line through it
   for (int i = 0, y = t.y; i < SHOWS; i++)
-    if (show[i] && line[i][0]) { font::text(f, line[i], t.x, y, ink[i]); y += f.lineHeight; }
+    if (show[i] && line[i][0]) { font::text(f, line[i], t.x, y, LINE_C[i]); y += f.lineHeight; }
 }
 
 void live(const View& v, bool words) {   // words false: the planes alone (under the how-to card, whose lines go there)
   const air::Snapshot& s = *v.snap;
   Memory& m = *v.mem;
   Placed* at = m.at;
+  const float ringKm = rangeKm(v.range, v.metric);
   for (int i = 0; i < s.n; i++) {   // each plane flown on from its last fetch, so they glide instead of jumping
     const air::Plane& p = s.planes[i];
     const float km = p.knots * 1.852f / 3600 * (float)v.ageSec;
-    at[i] = place(p.eastKm + sinf(p.trackDeg * DEG) * km, p.northKm + cosf(p.trackDeg * DEG) * km, v.up, v.range);
+    at[i] = place(p.eastKm + sinf(p.trackDeg * DEG) * km, p.northKm + cosf(p.trackDeg * DEG) * km, v.up, ringKm);
   }
   menuButton();   // under the planes: the one right over home stays in sight
   for (int i = 0; i < s.n; i++) plane(s.planes[i], at[i], v.up);
@@ -140,7 +143,7 @@ void live(const View& v, bool words) {   // words false: the planes alone (under
   m.avoid({CX - mb, CY - mb, CX + mb, CY + mb});
   m.avoid({sx - 36, 0, sx + 38, ui::SIGN_CY * 3 + 38});   // the home sign
   char buf[12];
-  rangeText(v.range, buf, sizeof buf);
+  rangeText(v.range, v.metric, buf, sizeof buf);
   m.avoid({RANGE_X, RANGE_Y, RANGE_X + font::textWidth(radar::FONT24, buf), RANGE_Y + radar::FONT24.lineHeight});
   for (int i = 0; i < 4; i++) {   // N, E, S, W
     const Pt p = cardinal(i, v.up);
@@ -149,7 +152,7 @@ void live(const View& v, bool words) {   // words false: the planes alone (under
   for (int i = 0; i < s.n; i++) if (at[i].inside) m.avoid({at[i].x - 12, at[i].y - 12, at[i].x + 12, at[i].y + 12});
   m.cur = !m.cur;
   m.count[m.cur] = 0;
-  for (int i = 0; i < s.n; i++) if (at[i].inside) tag(s.planes[i], at[i], v.show, m);
+  for (int i = 0; i < s.n; i++) if (at[i].inside) tag(s.planes[i], at[i], v, m);
 }
 
 // A logical box as a button: amber when picked, night panel otherwise, its word in the middle.
@@ -160,16 +163,55 @@ void button(const ui::Box& b, const char* word, bool picked, const font::Font& f
 }
 void menu(const View& v) {
   clear();
-  textAt(radar::FONT18, "Which way is up", CX, 32 * 3, LETTER);
+  textAt(radar::FONT18, "Which way is up", CX, 31 * 3, LETTER);
   static const char* const UP[] = {"N", "E", "S", "W"};
   for (int i = 0; i < 4; i++) button(upBox(i), UP[i], v.up == i);
-  textAt(radar::FONT18, "Range in miles", CX, 66 * 3, LETTER);
+  textAt(radar::FONT18, v.metric ? "Range in km, alt in meters" : "Range in miles, alt in feet", CX, 64 * 3, LETTER);
   char buf[8];
-  for (int i = 0; i < RANGES; i++) { snprintf(buf, sizeof buf, "%d", RANGE_MI[i]); button(rangeBox(i), buf, v.range == i); }
-  textAt(radar::FONT18, "Show on planes", CX, 100 * 3, LETTER);
+  for (int i = 0; i < RANGES; i++) {
+    snprintf(buf, sizeof buf, "%d", v.metric ? RANGE_KM[i] : RANGE_MI[i]);
+    button(rangeBox(i), buf, v.range == i);
+  }
+  button(unitBox(0), "mi", !v.metric);
+  button(unitBox(1), "km", v.metric);
+  textAt(radar::FONT18, "Show on planes", CX, 97 * 3, LETTER);
   static const char* const SHOW[SHOWS] = {"Flight", "Route", "Alt"};
   for (int i = 0; i < SHOWS; i++) button(showBox(i), SHOW[i], v.show[i], radar::FONT18);
-  textAt(radar::FONT18, v.spot, CX, 138 * 3, RANGE_C);
+  textAt(radar::FONT18, v.spot, CX, 128 * 3, RANGE_C);
+  button(PAGE_BOX, "Colors", false);
+  if (v.newColors) ui::newDot565(PAGE_BOX);
+}
+
+// What the scope's signs mean, each drawn by the code that draws it there.
+constexpr int KEY_X = 74, KEY_WORDS = 126;   // the signs' middle, where the words start
+constexpr int keyY(int row) { return 105 + row * 37; }
+void keyWords(int row, const char* s) { font::text(radar::FONT24, s, KEY_WORDS, keyY(row) - radar::FONT24.lineHeight / 2, CALL); }
+void keySample(int row, const char* sample, const char* s, uint16_t c) {   // a label's line, then what it says
+  font::text(radar::FONT18, sample, KEY_X - 24, keyY(row) - radar::FONT18.lineHeight / 2, c);
+  font::text(radar::FONT24, s, KEY_WORDS + 24, keyY(row) - radar::FONT24.lineHeight / 2, CALL);
+}
+void colors(const View& v) {
+  clear();
+  static const char* const KIND[] = {"Big or other plane", "Small plane", "Military plane"};   // by air::Kind
+  air::Plane p{};
+  p.trackDeg = 90;
+  for (int i = 0; i <= air::K_MILITARY; i++) {
+    p.kind = (air::Kind)i;
+    plane(p, {KEY_X - 5, keyY(i), true}, 0);
+    plane(p, {KEY_X + (i - 1) * 20, keyY(4), false}, 0);
+    keyWords(i, KIND[i]);
+  }
+  p.kind = air::K_AIRLINER;
+  p.knots = 300;
+  plane(p, {KEY_X - 24, keyY(3), true}, 0);
+  keyWords(3, "Its way. Long = fast");
+  keyWords(4, "Plane farther away");
+  char alt[12];
+  altText(8650, v.metric, alt, sizeof alt);
+  keySample(5, "DAL88", "Flight number", LINE_C[SHOW_CALL]);
+  keySample(6, "SEA-ATL", "From and to", LINE_C[SHOW_ROUTE]);
+  keySample(7, alt, "How high", LINE_C[SHOW_ALT]);
+  button(PAGE_BOX, "Options", false);
 }
 
 // The how-to card (os/api/howto.h) in the scope's colors: cream words, amber ripple and pill, a sea-green board.
@@ -180,16 +222,18 @@ void cardText(const char* s, int cx, int top, uint16_t c, bool big) {
 constexpr howto::Look LOOK = {CALL, HOME_C, FAINT, RING_C, BG, c565(0xE8B890), BG, cardText};
 }  // namespace
 
-void draw(const View& v) {   // the menu's sign goes back to the scope; everywhere else it goes home
+void draw(const View& v) {   // the menu pages' sign goes back to the scope; everywhere else it goes home
+  const bool inMenu = v.page == P_MENU || v.page == P_COLORS;
   if (v.page == P_MENU) menu(v);
+  else if (v.page == P_COLORS) colors(v);
   else {
     const bool words = v.page != P_CARD;   // the card's text covers the scope's
-    scope(v.up, v.range);
+    scope(v);
     if (v.snap->state == air::S_LIVE) live(v, words);
     else { menuButton(); if (words) note(stateText(v.snap->state)); }
     if (v.page == P_CARD) howto::draw(*v.card, LINES, LOOK);
   }
-  ui::sign565(v.page == P_MENU, v.signDown);
+  ui::sign565(inMenu, v.signDown);
 }
 
 const gfx::Sprite& icon() { return LAUNCHER_ICON; }

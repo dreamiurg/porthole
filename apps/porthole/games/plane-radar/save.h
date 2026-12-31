@@ -1,5 +1,5 @@
-// Plane Radar's save: the kid's settings (range, which way is up, what each plane's label shows). Persisted as a raw blob per profile
-// (radar/s<id>, written by the shell). Append-only from this first version: a new field goes right before crc (its zero
+// Plane Radar's save: the kid's settings (range, which way is up, what each plane's label shows, units). Persisted as a raw blob per
+// profile (radar/s<id>, written by the shell). Append-only from this first version: a new field goes right before crc (its zero
 // must be a sensible default, loadBlob zero-fills it for older blobs), SAVE_VERSION goes up, nothing is reordered or
 // resized. Header-only, like Tilt FC's save.h.
 #pragma once
@@ -16,12 +16,13 @@ constexpr size_t SAVE_SIZES[] = {0, SAVE_V1_SIZE};   // by version: a blob is ex
 struct Save {
   uint32_t magic;
   uint16_t version, size;
-  uint8_t range;      // index into scope.h RANGE_MI
+  uint8_t range;      // index into scope.h RANGE_MI and RANGE_KM
   uint8_t up;         // which way is at the top of the screen: 0 N, 1 E, 2 S, 3 W
   uint8_t hideCall;   // 1: no flight number beside the planes
   uint8_t hideRoute;  // 1: no SEA-SFO
   uint8_t hideAlt;    // 1: no altitude
-  uint8_t reserved[3];   // zero; explicit so the layout has no hidden padding
+  uint8_t metric;     // 1: meters and kilometers. Was reserved[0], zero in every save before it: feet and miles
+  uint8_t reserved[2];   // zero; explicit so the layout has no hidden padding
   uint32_t crc;
 };
 static_assert(sizeof(Save) == SAVE_V1_SIZE, "Save is persisted: append before crc, never resize");

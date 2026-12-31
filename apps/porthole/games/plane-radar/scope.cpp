@@ -9,8 +9,8 @@ float screenDeg(float trueDeg, int up) {
   return d < 0 ? d + 360 : d;
 }
 
-Placed place(float eastKm, float northKm, int up, int range) {
-  const float a = up * 90 * DEG, c = cosf(a), s = sinf(a), px = RING / rangeKm(range);   // px a km
+Placed place(float eastKm, float northKm, int up, float ringKm) {
+  const float a = up * 90 * DEG, c = cosf(a), s = sinf(a), px = RING / ringKm;   // px a km
   const float x = (eastKm * c - northKm * s) * px, y = (northKm * c + eastKm * s) * px, r = hypotf(x, y);
   const bool in = r <= RING;
   const float k = in ? 1 : RIM / r;   // past the ring: same bearing, on the rim
@@ -41,12 +41,16 @@ Tag tagFor(const TagAsk& a, const Boxes& taken) {
   return {0, 0, -1, false};
 }
 
-void altText(int32_t altFt, char* buf, size_t n) {
+void altText(int32_t altFt, bool metric, char* buf, size_t n) {
   if (altFt == air::NO_ALT) { snprintf(buf, n, "%s", ""); return; }
-  snprintf(buf, n, "%ld ft", lround(altFt / 100.0) * 100);   // to the nearest 100, below sea level too
+  // Coarse steps, so a climbing plane's label doesn't flicker; below sea level too.
+  if (metric) snprintf(buf, n, "%ld m", lround(altFt * 0.3048 / 50) * 50);
+  else snprintf(buf, n, "%ld ft", lround(altFt / 100.0) * 100);
 }
 
-void rangeText(int range, char* buf, size_t n) { snprintf(buf, n, "%d mi", RANGE_MI[range]); }
+void rangeText(int range, bool metric, char* buf, size_t n) {
+  snprintf(buf, n, "%d %s", metric ? RANGE_KM[range] : RANGE_MI[range], metric ? "km" : "mi");
+}
 
 void spotText(bool set, double lat, double lon, char* buf, size_t n) {
   if (!set) snprintf(buf, n, "%s", "Home not set");

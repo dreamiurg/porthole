@@ -27,9 +27,45 @@ expect-screen radar_menu
 ui-check
 snap rd03_menu
 sheet
-tap 82 49
-tap 54 83
-tap 115 117
+tap 82 47
+tap 40 80
+tap 115 113
+wait 100
+expect up=2
+expect range=1
+expect alt=0
+expect metric=0
+ui-check
+# Metric and back: the picked step stays, only the numbers change.
+tap 146 80
+wait 100
+expect metric=1
+expect range=1
+ui-check
+snap rd04_metric
+# The second page: what the colors mean, back to the options, and out to the scope from either page.
+tap 80 143
+wait 600
+expect-screen radar_colors
+ui-check
+snap rd05_colors
+sheet
+tap 80 143
+wait 600
+expect-screen radar_menu
+tap 120 80
+wait 100
+expect metric=0
+tap 80 143
+wait 600
+expect-screen radar_colors
+ui-check
+tap 80 17
+wait 600
+expect-screen radar_live
+tap 80 80
+wait 600
+expect-screen radar_menu
 wait 100
 ui-check
 tap 80 17

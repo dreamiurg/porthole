@@ -10,16 +10,18 @@
 
 namespace radar::paint {
 
-enum Page : uint8_t { P_SCOPE, P_MENU, P_CARD };   // P_CARD: the how-to card over the scope
+enum Page : uint8_t { P_SCOPE, P_MENU, P_CARD, P_COLORS };   // P_CARD: the how-to card over the scope; P_COLORS: the menu's second page
 
 // The scope: the shell's one way home at 12 o'clock (ui::sign565), the menu button in the middle.
 constexpr int MENU_CX = 80, MENU_CY = 80, MENU_R = 7, MENU_HIT = 14;   // drawn radius, touch radius
-// The menu: the sign's back arrow on top, which way is up, the range, what a plane's label shows (flight, route,
-// altitude), then where home is (read only: a grown-up sets it).
-inline ui::Box upBox(int i) { return {26 + 28 * i, 38, 24, 22}; }
-inline ui::Box rangeBox(int i) { return {26 + 28 * i, 72, 24, 22}; }
+// The menu: the sign's back arrow on top, which way is up, the range and its units, what a plane's label shows (flight,
+// route, altitude), where home is (read only: a grown-up sets it), then the way to the second page, what the colors mean.
+inline ui::Box upBox(int i) { return {26 + 28 * i, 36, 24, 22}; }
+inline ui::Box rangeBox(int i) { return {2 + 26 * i, 69, 24, 22}; }
+inline ui::Box unitBox(int metric) { return {108 + 26 * metric, 69, 24, 22}; }
 enum { SHOW_CALL, SHOW_ROUTE, SHOW_ALT, SHOWS };
-inline ui::Box showBox(int i) { return {26 + 36 * i, 106, 34, 22}; }
+inline ui::Box showBox(int i) { return {26 + 36 * i, 102, 34, 22}; }
+constexpr ui::Box PAGE_BOX = {52, 132, 56, 22};   // to the other menu page, on both of them
 
 // What the scope keeps between repaints and scribbles on during one. The Game owns it, so it lives in PSRAM with the
 // game instead of in 3 KB of static internal RAM.
@@ -40,7 +42,9 @@ struct View {
   Page page;
   const air::Snapshot* snap;
   int range, up;            // scope.h RANGE_MI index; Save::up (which way is at the top)
+  bool metric;              // Save::metric
   bool show[SHOWS];         // what a plane's label shows, by SHOW_*
+  bool newColors;           // Kid news: a red dot on the way to the colors
   bool signDown;            // the sign at 12 o'clock pressed
   int ageSec;               // whole seconds since the planes were fetched: they are drawn flown on that far
   const char* spot;         // the menu's "Home 47.62, -122.35"

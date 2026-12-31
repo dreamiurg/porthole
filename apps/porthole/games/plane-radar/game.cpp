@@ -12,6 +12,7 @@ bool onSign(int x, int y) { return within(x, y, ui::SIGN_CX, ui::SIGN_CY, ui::SI
 
 void Game::enter(const AppEnter& e) {
   svc_ = e.svc;
+  news_ = e.news;
   in_ = Input{};
   home_ = dirty_ = false;
   snap_ = air::Snapshot{};
@@ -40,7 +41,7 @@ void Game::go(Page p) {
 void Game::setRange(int r) {
   if (r != save_.range) dirty_ = true;
   save_.range = (uint8_t)r;
-  if (svc_) svc_->air_start(fetchKm(r));
+  if (svc_) svc_->air_start(fetchKm(r, save_.metric));
 }
 
 void Game::leave() { if (svc_) svc_->air_stop(); }
@@ -73,9 +74,20 @@ void Game::menu() {
     if (clicked(upBox(i)) && save_.up != i) { save_.up = (uint8_t)i; dirty_ = true; }
   for (int i = 0; i < RANGES; i++)
     if (clicked(rangeBox(i))) setRange(i);
+  for (int i = 0; i < 2; i++)
+    if (clicked(unitBox(i)) && save_.metric != i) { save_.metric = (uint8_t)i; dirty_ = true; setRange(save_.range); }
   uint8_t* hide[SHOWS] = {&save_.hideCall, &save_.hideRoute, &save_.hideAlt};
   for (int i = 0; i < SHOWS; i++)
     if (clicked(showBox(i))) { *hide[i] = !*hide[i]; dirty_ = true; }
+  if (clicked(PAGE_BOX)) {
+    if (news_) news_->seen("colors");
+    go(P_COLORS);
+  }
+}
+
+void Game::colors() {
+  if (ui::onSign(in_)) go(P_SCOPE);
+  else if (clicked(PAGE_BOX)) go(P_MENU);
 }
 
 void Game::update(uint32_t, uint32_t ms, const Input& in) {
@@ -88,23 +100,26 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
     case P_SCOPE: scope(); break;
     case P_MENU: menu(); break;
     case P_CARD: card(); break;
+    case P_COLORS: colors(); break;
   }
 }
 
 void Game::render() {
   const bool signDown = ui::pressingSign(in_);
-  // Repaint only when what a page shows changed: the settings on the menu; on the scope the state, new planes and,
+  // Repaint only when what a page shows changed: the settings on the menu pages; on the scope the state, new planes and,
   // while there are planes to glide, each second.
-  struct Look { uint8_t page, range, up, call, route, alt, signDown, state, age, pad[3]; uint32_t gen; };
+  struct Look { uint8_t page, range, up, call, route, alt, signDown, state, age, metric, newColors, pad; uint32_t gen; };
   static_assert(sizeof(Look) == 16, "hashed as bytes: no padding the compiler may leave unset");
-  Look look = {page_, save_.range, save_.up, save_.hideCall, save_.hideRoute, save_.hideAlt, signDown, 0, 0, {}, 0};
-  if (page_ != P_MENU) {
+  const bool newColors = news_ && news_->isNew("colors");
+  Look look = {page_, save_.range, save_.up, save_.hideCall, save_.hideRoute, save_.hideAlt, signDown, 0, 0,
+               save_.metric, newColors, 0, 0};
+  if (page_ == P_SCOPE || page_ == P_CARD) {
     look.state = snap_.state;
     look.gen = snap_.gen;
     look.age = snap_.state == air::S_LIVE && snap_.n ? (uint8_t)ageSec() : 0;
   }
-  const View v = {page_, &snap_, save_.range, save_.up, {!save_.hideCall, !save_.hideRoute, !save_.hideAlt}, signDown,
-                  ageSec(), spot_, &mem_, &card_};
+  const View v = {page_, &snap_, save_.range, save_.up, save_.metric != 0,
+                  {!save_.hideCall, !save_.hideRoute, !save_.hideAlt}, newColors, signDown, ageSec(), spot_, &mem_, &card_};
   frames_.render(nullptr, 0, os::crc32(&look, sizeof look), [&] { paint::draw(v); });
 }
 
@@ -124,15 +139,15 @@ bool Game::takeSave(const void** data, size_t* len, bool allowed) {
 
 const char* Game::screenName() const {
   static const char* const N[] = {"radar_off", "radar_nospot", "radar_nowifi", "radar_joining", "radar_live", "radar_lost",
-                            "radar_menu", "radar_card"};   // a name per air::State, then the menu and the card
-  static_assert(sizeof N / sizeof N[0] == air::S_COUNT + 2, "a name per state, then the menu and the card");
-  if (page_ != P_SCOPE) return N[air::S_COUNT + (page_ == P_CARD)];
+                            "radar_menu", "radar_card", "radar_colors"};   // a name per air::State, then per other Page
+  static_assert(sizeof N / sizeof N[0] == (int)air::S_COUNT + (int)P_COLORS, "a name per state, then per other page");
+  if (page_ != P_SCOPE) return N[(int)air::S_COUNT + (int)page_ - (int)P_MENU];
   return N[snap_.state < air::S_COUNT ? snap_.state : air::S_OFF];
 }
 
 void Game::debugPrint() {
-  printf("[radar state=%d planes=%d range=%d up=%d call=%d route=%d alt=%d gen=%lu age=%d]\n", (int)snap_.state,
-         snap_.n, save_.range, save_.up, !save_.hideCall, !save_.hideRoute, !save_.hideAlt, (unsigned long)snap_.gen,
+  printf("[radar state=%d planes=%d range=%d up=%d call=%d route=%d alt=%d metric=%d gen=%lu age=%d]\n", (int)snap_.state,
+         snap_.n, save_.range, save_.up, !save_.hideCall, !save_.hideRoute, !save_.hideAlt, save_.metric, (unsigned long)snap_.gen,
          ageSec());
   printf("screen=%s\n", screenName());
 }
