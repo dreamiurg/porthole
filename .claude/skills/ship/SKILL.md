@@ -27,6 +27,7 @@ looks at it again on the way, so the checks happen here.
    `kid-news` skill.
 6. **Re-read it all as a stranger**: title, body, diff, screenshots. The repository is public (root rule 8). Check the
    text with `python3 tools/privacy_check.py text < body.md`. It does not catch everything.
+   Call a playtester by role ("a child of 8"), never by a name: GitHub knows private words that this check does not.
 7. **Merge** by squash once Required Checks is green. Never tag by hand.
 
 Say what was not checked on a real board. The simulator cannot show frame rate, tilt or touch feel.
