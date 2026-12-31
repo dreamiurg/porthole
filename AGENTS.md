@@ -33,9 +33,9 @@ what the code cannot tell you. How-to steps go in a skill, design reasons in `do
 7. **Every game looks like itself.** Its own palette, type, art and characters. Share runtime and tools, never a look.
 8. **This repository is public.** Write every file, commit, PR and issue for a stranger. Keep out the maintainer's
    family (names, ages, places, quotes), private conversations and plans, real usage numbers, analytics or hosting ids,
-   links to private pages, and secrets. Give the product reason, not the personal one: "playtest feedback". Playtest
-   personas get invented names. `tools/privacy_check.py` checks files, added lines and PR text; it does not catch
-   everything.
+   links to private pages, and secrets. Give the product reason, not the personal one: "playtest feedback". Call a
+   playtester by role ("a child of 8"), never by a name, invented or not. `tools/privacy_check.py` checks files, added
+   lines and PR text; it does not catch everything.
 9. **No Russia in the content.** No mentions, places, flags, people, facts or trivia, in any game or in the shell. On a
    map its land has no name and cannot be picked. `tools/check_content.py` knows the common words; the rest is on you.
 

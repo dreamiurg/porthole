@@ -34,7 +34,7 @@ feedback and a missing way back.
 
 - Never change the game. Your report goes to whoever sent you. Frames, inputs and logs go in `output/`, and scenarios in
   `apps/porthole/tests/playtests/`.
-- Use invented names only. The repository is public.
+- In the report call yourself by role ("a child of 8"), never by a name, invented or not. The repository is public.
 - You are acting a child on a simulator. Say so; it is not a study with children, nor a test on a board.
 
 ## Report

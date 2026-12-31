@@ -16,7 +16,7 @@ the shell are played as a child; a setting for grown-ups is played as an adult.
 
 **The brief** holds:
 
-- a persona that fits this game: an invented name (the repository is public), age, reading, experience with such games,
+- a persona that fits this game: a role such as "a child of 8", never a name, age, reading, experience with such games,
   patience, and how precise their fingers or tilting are;
 - an ordinary goal, how to start the build, how to send input and see frames (`snap --serve` answers each input, so
   the player can look before the next one), the scope, and any save prepared for them.
