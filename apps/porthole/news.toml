@@ -350,3 +350,10 @@ date = "2026-12-30"
 game = "pets-club"
 size = "big"
 text = "50 words? Silly lines!"
+
+[[news]]
+date = "2026-12-31"
+game = "plane-radar"
+size = "big"
+spot = "colors"
+text = "Learn plane colors!"

@@ -16,20 +16,22 @@ constexpr int RING = 196;     // the outer ring: the range's distance
 constexpr int RIM = 212;      // a plane past the ring shows as a dot here, at its bearing
 constexpr int CARD_R = 216;   // N / E / S / W, their letters wholly on the glass
 constexpr int RANGES = 4;
-constexpr int RANGE_MI[RANGES] = {3, 6, 12, 25};      // the outer ring's distance in miles; a tap steps through them
-constexpr float rangeKm(int range) { return RANGE_MI[range] * 1.609344f; }
+// The outer ring's distance, imperial and metric; a tap steps through them. Round numbers in both, so a step is nearly
+// but not quite as far in the other.
+constexpr int RANGE_MI[RANGES] = {3, 6, 12, 25}, RANGE_KM[RANGES] = {5, 10, 20, 40};
+constexpr float rangeKm(int range, bool metric) { return metric ? RANGE_KM[range] : RANGE_MI[range] * 1.609344f; }
 constexpr int START_RANGE = 2;
 
 // Planes are asked for out to the glass's edge (past the ring, for the rim dots), plus a margin: the request goes out
 // with the spot rounded to about a kilometre (firmware/radar.cpp).
-inline float fetchKm(int range) { return rangeKm(range) * 240 / RING + 2; }
+inline float fetchKm(int range, bool metric) { return rangeKm(range, metric) * 240 / RING + 2; }
 
 // up: which way is at the top of the screen (Save::up: 0 N, 1 E, 2 S, 3 W). A true heading as degrees clockwise from
 // the top of the screen.
 float screenDeg(float trueDeg, int up);
 
 struct Placed { int x, y; bool inside; };   // inside the ring: a symbol at (x, y); past it: a rim dot at (x, y)
-Placed place(float eastKm, float northKm, int up, int range);
+Placed place(float eastKm, float northKm, int up, float ringKm);   // ringKm: rangeKm
 
 // A plane's tag (w x h) goes beside its symbol: toward the middle, else the other side, else above, else below; the
 // first place wholly on the glass and clear of every box in `taken` (other tags, the labels and buttons). ok is false
@@ -45,8 +47,8 @@ struct TagAsk { int px, py, w, h, prefer; };
 struct Boxes { const canvas::Box* r; int n; };
 Tag tagFor(const TagAsk& a, const Boxes& taken);
 
-void altText(int32_t altFt, char* buf, size_t n);   // "12300 ft" (to the nearest 100), "" when unknown
-void rangeText(int range, char* buf, size_t n);     // "12 mi"
+void altText(int32_t altFt, bool metric, char* buf, size_t n);   // "12300 ft" (nearest 100), "3750 m" (nearest 50), "" when unknown
+void rangeText(int range, bool metric, char* buf, size_t n);     // "12 mi", "20 km"
 const char* stateText(air::State s);                // the note a non-live scope shows; "" for S_LIVE
 void spotText(bool set, double lat, double lon, char* buf, size_t n);   // "Home 47.61,-122.33" or "Home not set"
 

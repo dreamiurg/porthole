@@ -20,17 +20,20 @@ static air::Plane at(float east, float north) {
 }
 
 static void geometry() {
-  const int r = 2;   // 12 mi
-  const Placed north = place(0, rangeKm(r) / 2, 0, r);
+  const float r = rangeKm(2, false);   // 12 mi
+  const Placed north = place(0, r / 2, 0, r);
   CHECK(north.inside && north.x == CX && abs(north.y - (CY - RING / 2)) <= 1);
-  const Placed southUp = place(0, rangeKm(r) / 2, 2, r);   // south at the top: north is straight down
+  const Placed southUp = place(0, r / 2, 2, r);   // south at the top: north is straight down
   CHECK(southUp.inside && southUp.x == CX && abs(southUp.y - (CY + RING / 2)) <= 1);
-  const Placed eastSouthUp = place(rangeKm(r) / 2, 0, 2, r);   // ...and east on the left
+  const Placed eastSouthUp = place(r / 2, 0, 2, r);   // ...and east on the left
   CHECK(eastSouthUp.x < CX);
-  const Placed far = place(rangeKm(r) * 3, 0, 0, r);   // past the ring: a rim dot at its bearing
+  const Placed far = place(r * 3, 0, 0, r);   // past the ring: a rim dot at its bearing
   CHECK(!far.inside && abs(far.x - (CX + RIM)) <= 1 && far.y == CY);
   CHECK(fabsf(screenDeg(90, 2) - 270) < 0.01f && fabsf(screenDeg(370, 0) - 10) < 0.01f);
-  CHECK(fetchKm(r) > rangeKm(r));   // the request reaches past the ring, for the rim dots
+  for (int i = 0; i < RANGES; i++)   // the request reaches past the ring, for the rim dots
+    for (bool metric : {false, true}) CHECK(fetchKm(i, metric) > rangeKm(i, metric) * RIM / RING);
+  const Placed onRing = place(20, 0, 0, rangeKm(2, true));   // "20 km" is 20 km, not 12 miles
+  CHECK(onRing.inside && onRing.x == CX + RING);
 }
 
 static void tags() {
@@ -49,10 +52,14 @@ static void tags() {
 
 static void words() {
   char b[24];
-  altText(12345, b, sizeof b); CHECK(!strcmp(b, "12300 ft"));
-  altText(air::NO_ALT, b, sizeof b); CHECK(!b[0]);
-  altText(-120, b, sizeof b); CHECK(!strcmp(b, "-100 ft"));
-  rangeText(3, b, sizeof b); CHECK(!strcmp(b, "25 mi"));
+  altText(12345, false, b, sizeof b); CHECK(!strcmp(b, "12300 ft"));
+  altText(air::NO_ALT, false, b, sizeof b); CHECK(!b[0]);
+  altText(air::NO_ALT, true, b, sizeof b); CHECK(!b[0]);
+  altText(12345, true, b, sizeof b); CHECK(!strcmp(b, "3750 m"));
+  altText(-30, true, b, sizeof b); CHECK(!strcmp(b, "0 m"));
+  altText(-120, false, b, sizeof b); CHECK(!strcmp(b, "-100 ft"));
+  rangeText(3, false, b, sizeof b); CHECK(!strcmp(b, "25 mi"));
+  rangeText(3, true, b, sizeof b); CHECK(!strcmp(b, "40 km"));
   for (int s = 0; s < air::S_COUNT; s++) CHECK(s == air::S_LIVE ? !stateText((air::State)s)[0] : stateText((air::State)s)[0]);
   spotText(true, 47.621, -122.349, b, sizeof b); CHECK(!strcmp(b, "Home 47.62,-122.35"));
 }
@@ -65,6 +72,10 @@ static void saves() {
   Save u{}; u.range = 9;
   CHECK(!loadBlob(&bad, sizeof bad, u) && u.range == 9);   // a broken blob leaves the save alone
   CHECK(!loadBlob(&s, 8, u));
+  // A save the last beta without units wrote (range 25, south up, no route): its options stay, in miles and feet.
+  const uint8_t old[] = {0x52, 0x41, 0x44, 0x52, 0x01, 0x00, 0x14, 0x00, 0x03, 0x02, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x90, 0xAE, 0x11, 0x70};
+  Save o{}; o.metric = 1;
+  CHECK(loadBlob(old, sizeof old, o) && o.range == 3 && o.up == 2 && o.hideRoute == 1 && o.metric == 0);
 }
 
 struct StubFeed : air::Feed {
@@ -107,6 +118,24 @@ static void card(Game& g, Kid& kid) {
   CHECK(kid.learned && !strcmp(g.screenName(), "radar_live") && g.save().range == START_RANGE);
   settle(g);
 }
+static void slowPress(Game& g) {
+  Input slow; slow.down = slow.pressed = true; slow.x = slow.downX = 60; slow.y = slow.downY = 60;
+  frame(g, slow);
+  slow.pressed = false;
+  for (int i = 0; i < 30; i++) frame(g, slow);   // held 1.2 s: a slow press still steps the range
+  slow.down = false; slow.released = true; frame(g, slow);
+}
+// From the menu to its second page, back to the options, and to the second page again.
+static void colorsPage(Game& g) {
+  tapBox(g, paint::PAGE_BOX);
+  CHECK(!strcmp(g.screenName(), "radar_colors"));
+  settle(g);
+  tapBox(g, paint::PAGE_BOX);
+  CHECK(!strcmp(g.screenName(), "radar_menu"));
+  settle(g);
+  tapBox(g, paint::PAGE_BOX);
+  settle(g);
+}
 static void pages() {
   Kid kid;
   StubFeed feed;
@@ -121,7 +150,7 @@ static void pages() {
   card(g, kid);
   CHECK(feed.on && !strcmp(g.screenName(), "radar_live") && g.save().range == START_RANGE);
   tapAt(g, 60, 60);   // the scope: a closer range
-  CHECK(g.save().range == START_RANGE - 1 && fabsf(feed.km - fetchKm(START_RANGE - 1)) < 0.01f);
+  CHECK(g.save().range == START_RANGE - 1 && fabsf(feed.km - fetchKm(START_RANGE - 1, false)) < 0.01f);
   const void* data; size_t len;
   CHECK(g.takeSave(&data, &len, true) && len == sizeof(Save));
   CHECK(!g.takeSave(&data, &len, true));   // nothing new
@@ -130,16 +159,16 @@ static void pages() {
   settle(g);
   tapBox(g, paint::upBox(2)); tapBox(g, paint::rangeBox(0)); tapBox(g, paint::showBox(paint::SHOW_ALT));
   CHECK(g.save().up == 2 && g.save().range == 0 && g.save().hideAlt == 1 && !g.save().hideCall && !g.save().hideRoute);
+  CHECK(fabsf(feed.km - fetchKm(0, false)) < 0.01f);
+  tapBox(g, paint::unitBox(1));   // metric: the same step, fetched for the ring's new distance
+  CHECK(g.save().metric == 1 && g.save().range == 0 && fabsf(feed.km - fetchKm(0, true)) < 0.01f);
   CHECK(g.takeSave(&data, &len, true));
   Save saved; memcpy(&saved, data, sizeof saved);
-  tapAt(g, ui::SIGN_CX, ui::SIGN_CY);   // the sign's arrow: back to the scope
+  colorsPage(g);
+  tapAt(g, ui::SIGN_CX, ui::SIGN_CY);   // the sign's arrow: from either page back to the scope
   CHECK(!strcmp(g.screenName(), "radar_live"));
   settle(g);
-  Input slow; slow.down = slow.pressed = true; slow.x = slow.downX = 60; slow.y = slow.downY = 60;
-  frame(g, slow);
-  slow.pressed = false;
-  for (int i = 0; i < 30; i++) frame(g, slow);   // held 1.2 s: a slow press still steps the range
-  slow.down = false; slow.released = true; frame(g, slow);
+  slowPress(g);
   CHECK(g.save().range == 3);
   tapAt(g, 150, 80);   // out on the rim (N/E/S/W, the dots): a tap there counts too
   CHECK(g.save().range == 2);
@@ -159,7 +188,7 @@ static void pages() {
   frame(g);
   CHECK(!strcmp(g.screenName(), "radar_live"));   // learned: no card
   CHECK(g.ageSec() == 0);   // no glide carried over from the last visit
-  CHECK(g.save().up == 2 && g.save().range == 0 && g.save().hideAlt == 1);
+  CHECK(g.save().up == 2 && g.save().range == 0 && g.save().hideAlt == 1 && g.save().metric == 1);
   air::setFeed(nullptr);
   settle(g);
   CHECK(!strcmp(g.screenName(), "radar_off"));
