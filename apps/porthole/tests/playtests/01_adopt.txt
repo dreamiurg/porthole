@@ -70,7 +70,13 @@ snap 07_intro
 tap 80 80
 wait 1000
 ui-check intro-puppy
+snap 07a_puppies
 tap 80 80
+wait 1100
+expect-screen shelter
+ui-check shelter-first
+snap 07b_kennels
+tap 80 139
 wait 450
 expect-screen name_pet
 ui-check
