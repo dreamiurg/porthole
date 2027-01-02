@@ -98,9 +98,9 @@ void Game::enterHouse() {
   }
 }
 void Game::finishAdoption() {
-  char name[12]; memcpy(name, save_.petName, sizeof name); uint8_t theme = save_.theme;
+  char name[12]; memcpy(name, save_.petName, sizeof name); const uint8_t theme = save_.theme, breed = save_.breed;
   Save& s = kidSaves_[self_];
-  pet::adopt(s, now_, kids_[self_].name, name); s.theme = theme; pet::seal(s);
+  pet::adopt(s, now_, kids_[self_].name, name); s.theme = theme; s.breed = breed; pet::seal(s);
   kidHas_[self_] = true;
   enterHouse();
 }
@@ -461,7 +461,7 @@ void Game::updateIntro() {
   // phase encoded in dogAct_: 0 box wobbling, 1 opened
   if (ms_ - screenMs_ >= ui::FreshGate::FRESH_MS && homeButton()) { wantsHome_ = true; return; }   // the parcel's open gate leaves the house to wait
   if (dogAct_ == 0 && in_.tap) { dogAct_ = 1; screenMs_ = ms_; spawn(80, 96, 1, 12); }
-  else if (dogAct_ == 1 && ms_ - screenMs_ > 900 && in_.tap) { dogAct_ = 0; setNameBuf(""); namePage_ = 0; memset(&save_, 0, sizeof save_); go(SC_NAME_PET); }
+  else if (dogAct_ == 1 && ms_ - screenMs_ > 900 && in_.tap) { dogAct_ = 0; shelterSel_ = BR_GOLDEN; go(SC_SHELTER); }
 }
 void Game::drawIntro() {
   clear(C_SKY);
@@ -474,36 +474,36 @@ void Game::drawIntro() {
     textCentered(80, 52, "A package for you.", C_NAVY);
     if ((ms_ / 500) % 2) textCentered(80, 136, "tap to open", C_NAVY);
   } else {
-    rect(64, 96, 32, 8, C_WOOD); rect(60, 88, 40, 6, C_DKWOOD);
+    rect(46, 96, 68, 8, C_WOOD); rect(42, 88, 76, 6, C_DKWOOD);
     int hop = ms_ - screenMs_ < 600 ? -(int)((600 - (ms_ - screenMs_)) / 60) : 0;
-    blit(DOG_FRAMES[BR_GOLDEN][SZ_PUP][(ms_ / 300) % 2 ? P_JUMP : P_IDLE1], 68, 72 + hop);
-    textCentered(80, 40, "A puppy!", C_NAVY);
-    textCentered(80, 52, "It needs a home.", C_NAVY);
-    if (ms_ - screenMs_ > 900 && (ms_ / 500) % 2) textCentered(80, 136, "tap to adopt", C_NAVY);
+    static const uint8_t PUPS[] = {BR_DALMATIAN, BR_GOLDEN, BR_HUSKY};
+    for (int i = 0; i < 3; i++) blit(DOG_FRAMES[PUPS[i]][SZ_PUP][(ms_ / 300 + i) % 2 ? P_JUMP : P_IDLE1], 44 + i * 24, 72 + hop);
+    textCentered(80, 40, "Puppies!", C_NAVY);
+    textCentered(80, 52, "Pick one to take home.", C_NAVY);
+    if (ms_ - screenMs_ > 900 && (ms_ / 500) % 2) textCentered(80, 136, "tap to pick", C_NAVY);
   }
   ui::drawHome();
 }
 
 // ---------------------------------------------------------------- pup name (the kid's name comes from the profile)
-// The same keyboard names a shelter pup (a save with no dog: prefilled with its shelter name, back to the kennels).
+// Prefilled with the kennel's name, and back to the kennels. A first pup's house comes next; a later one has its house.
 void Game::setNameBuf(const char* name) { utf8::copy(nameBuf_, sizeof nameBuf_, name, ui::NAME_LEN); nameLen_ = (int)strlen(nameBuf_); }
 void Game::updateNamePet() {
   if (namingParrot_) { nameParrot(); return; }
-  const bool shelter = haveSave_ && !save_.hasDog;
-  if (shelter ? backButton() : homeButton()) { if (shelter) go(SC_SHELTER); else wantsHome_ = true; return; }   // not adopted yet: back out to the launcher
+  if (backButton()) { go(SC_SHELTER); return; }
   if (in_.tapInCircle(123, 28, 12)) {                  // random name (hit circle ends 0.5 px inside the bezel)
     setNameBuf(PET_NAME_IDEAS[pet::rnd(save_) % 9]);
     return;
   }
   if (!ui::keyboard(in_, nameBuf_, nameLen_, namePage_, sizeof nameBuf_)) return;
-  if (shelter) adoptShelterPup();   // the house keeps its colors: no theme step
-  else { strncpy(save_.petName, nameBuf_, sizeof save_.petName - 1); go(SC_THEME); }
+  if (haveSave_) adoptShelterPup();   // the house keeps its colors: no theme step
+  else { save_.breed = shelterSel_; strncpy(save_.petName, nameBuf_, sizeof save_.petName - 1); go(SC_THEME); }
 }
 void Game::drawNamePet() {
   clear(C_WALL);
   ui::drawKeyboard(in_, nameBuf_, namePage_, namingParrot_ ? "Its name" : "Pup's name", sizeof nameBuf_);
   circle(123, 29, 9, C_DKBROWN); circle(123, 28, 8, C_PINK); textCentered(123, 25, "?", C_DKBROWN);
-  if (namingParrot_ || (haveSave_ && !save_.hasDog)) drawBackButton(); else ui::drawHome();
+  drawBackButton();
 }
 
 // ---------------------------------------------------------------- home
@@ -1910,12 +1910,16 @@ void Game::drawFarm() {   // a dog on the farm (farmSlot_ on the wall) in the su
 }
 
 // ---------------------------------------------------------------- the shelter: one kennel a page, each pup with its name
+// A first pup is picked here too, from the parcel: no save yet, so no empty room behind it and the way out is the launcher.
 static const ui::Box PICK_BTN = {48, 128, 64, 22};
+// The parcel's "tap to pick" blinks right where Pick me! is, so a first pup takes only a press begun once the kennels
+// have shown a second.
+bool Game::pickOpen() const { return haveSave_ || pressedAfter(1000); }
 void Game::updateShelter() {
-  if (backClicked()) { go(SC_HOME); return; }   // still the empty room: nothing was adopted
+  if (backClicked()) { if (haveSave_) go(SC_HOME); else wantsHome_ = true; return; }   // nothing was adopted: the empty room, or for a first pup the launcher
   if (const int d = arrowClick(in_, 80))
     shelterSel_ = (uint8_t)((shelterSel_ + NUM_BREEDS + d) % NUM_BREEDS);
-  if (ui::clicked(in_, PICK_BTN)) {
+  if (ui::clicked(in_, PICK_BTN) && pickOpen()) {
     setNameBuf(SHELTER_NAMES[shelterSel_]); namePage_ = 0;
     go(SC_NAME_PET);
   }
@@ -1932,8 +1936,8 @@ void Game::drawShelter() {
   textCentered(80, 101, SHELTER_NAMES[shelterSel_], C_PLUM); textCentered(80, 111, BREED_NAMES[shelterSel_], C_DKGRAY);
   for (int i = 0; i < NUM_BREEDS; i++) rect(80 - 3 * 7 - 1 + i * 7, 123, 3, 3, i == shelterSel_ ? C_PLUM : C_WHITE);
   drawArrows(in_, 80);
-  ui::button(in_, {PICK_BTN, "Pick me!", nullptr, C_GREEN});
-  drawBackButton();
+  ui::button(pickOpen() ? in_ : Input{}, {PICK_BTN, "Pick me!", nullptr, C_GREEN});
+  if (haveSave_) drawBackButton(); else ui::drawHome();
 }
 void Game::adoptShelterPup() {
   pet::adoptFromShelter(save_, now_, shelterSel_, nameBuf_); markDirty(); urgent_ = true;

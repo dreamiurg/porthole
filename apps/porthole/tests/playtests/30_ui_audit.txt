@@ -66,6 +66,9 @@ tap 80 80
 wait 1000
 ui-check intro-puppy
 tap 80 80
+wait 1100
+ui-check shelter-first
+tap 80 139
 wait 450
 ui-check name_pet
 tap 123 28
@@ -312,6 +315,8 @@ wait 2400
 tap 80 80
 wait 1000
 tap 80 80
+wait 1100
+tap 80 139
 wait 450
 tap 123 28
 tap 119 125

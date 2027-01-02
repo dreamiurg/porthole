@@ -378,7 +378,7 @@ Everything is drawn at 160×160 in a 32-color retro palette and scaled up 3× to
 
 ## What it does
 
-* **Adopt.** A parcel arrives and a puppy pops out. The kid names the pup and picks the house
+* **Adopt.** A parcel of puppies arrives. The kid picks one of seven kinds, names it and picks the house
   colors.
 * **Home.** One cosy room: a window with day, night, rain and a visiting squirrel, a bookshelf that
   fills up with the books your kid has read, a lamp to tuck the dog in, a food bowl, a toy ball. Four big

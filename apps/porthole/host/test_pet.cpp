@@ -445,8 +445,8 @@ static bool parcelOpens(uint32_t splashTapMs, uint32_t parcelMs) {
   assert(!strcmp(g.screenName(), "intro"));
   tap.x = tap.downX = 80; tap.y = tap.downY = 92;   // on the parcel
   g.update(day0, splashTapMs + parcelMs, tap);
-  g.update(day0, splashTapMs + parcelMs + 1000, tap);   // "tap to adopt": the parcel opened
-  return !strcmp(g.screenName(), "name_pet");
+  g.update(day0, splashTapMs + parcelMs + 1000, tap);   // "tap to pick": the parcel opened
+  return !strcmp(g.screenName(), "shelter");
 }
 static void parcelTapsCount() { for (const uint32_t ms : (const uint32_t[]){40, 300, 600}) assert(parcelOpens(500, ms) && parcelOpens(1850, ms)); }
 static void emptyRoomCelebratesWithoutDog() { assert(celebrateDogInk(false) > 0 && celebrateDogInk(true) == 0); }
@@ -480,6 +480,31 @@ static Save taken(Game& g) { const void* d = nullptr; size_t n = 0; assert(g.tak
 static void enterAt(Game& g, const Save& s, uint32_t t) {
   static const Profile kid = {0, "Sam", 0, 8, 0}; const SaveSlot slot = {&s, sizeof s};
   g.enter({&kid, &kid, &slot, 1, t, 0}); g.update(t, 2000, Input{});
+}
+// A first pup: the parcel, the kennels (from the Golden pup for everyone), its name, the house. Every kind comes home.
+static void toFirstKennel(Game& g, Finger& f) {
+  static const Profile kid = {0, "Sam", 0, 8, 0}; static const SaveSlot none = {nullptr, 0};
+  f.ms = 0; g.enter({&kid, &kid, &none, 1, day0, 0});
+  f.hold(false, 0, 0, 2000); f.tap(80, 80); f.hold(false, 0, 0, 1000); assert(!strcmp(g.screenName(), "intro"));
+  f.tap(80, 136); assert(!strcmp(g.screenName(), "shelter"));
+}
+static void firstPupIsChosen() {
+  static Game g; Finger f{g, day0}; f.draw = true;
+  for (int b = 0; b < NUM_BREEDS; b++) {
+    toFirstKennel(g, f);
+    f.tap(80, 136); assert(!strcmp(g.screenName(), "shelter"));   // the parcel's second tap picks nobody
+    f.hold(false, 0, 0, 600);
+    for (int i = 0; i < b; i++) f.tap(134, 80);
+    f.tap(80, 139); assert(!strcmp(g.screenName(), "name_pet"));
+    f.tap(119, 125); assert(!strcmp(g.screenName(), "theme"));
+    f.tap(64, 78); assert(!strcmp(g.screenName(), "celebrate"));
+    const Save s = taken(g);
+    assert(s.hasDog && s.breed == b && s.theme == 1 && !strcmp(s.petName, SHELTER_NAMES[b]));
+  }
+  toFirstKennel(g, f); f.hold(false, 0, 0, 600); f.tap(134, 80); f.tap(80, 139);
+  f.tap(80, 12); assert(!strcmp(g.screenName(), "shelter"));      // back from the name: the kennels
+  f.tap(80, 12); assert(g.wantsHome());                           // and from there the launcher, nobody adopted
+  const void* d; size_t n; assert(!g.takeSave(&d, &n, true));
 }
 static void bringBackFromTheEmptyRoom() {
   static Game g;
@@ -726,6 +751,7 @@ int main() {
   levels(s);
   dayOnPickedLight();
   breedDraws();
+  firstPupIsChosen();
   dogCycles();
   questionsClearTheArrow();
   retiredSleeperLeavesDay();

@@ -1,0 +1,105 @@
+# Pets Club: a new player picks the first pup on the shelter's page, and every step on the way goes back or home.
+profile Sam 7
+tap 40 36
+wait 2400
+expect-screen intro
+tap 80 136
+wait 1000
+ui-check intro-puppies
+snap 01_puppies
+# a slow double tap on "tap to pick" lands on Pick me!: still the kennels
+tap 80 136
+wait 500
+tap 80 136
+wait 600
+expect-screen shelter
+ui-check shelter-first
+snap 02_kennel_connor
+# the house leaves for the launcher from the kennels, however long it is pressed; coming back starts at the parcel
+tap 134 80
+down 80 12
+wait 1000
+up
+wait 450
+expect-screen launcher
+tap 40 36
+wait 2400
+expect-screen intro
+tap 80 80
+wait 1000
+tap 80 80
+wait 1100
+expect-screen shelter
+# the Husky, two kennels on from the Golden pup that is always first
+tap 134 80
+tap 134 80
+wait 100
+snap 03_kennel_romeo
+tap 80 139
+wait 450
+expect-screen name_pet
+ui-check name_pet-first
+snap 04_name_romeo
+# back: the same kennel
+tap 80 12
+wait 1100
+expect-screen shelter
+snap 05_kennel_again
+tap 80 139
+wait 450
+expect-screen name_pet
+# "Rome", then the houses; back keeps what was typed
+tap 93 125
+tap 119 125
+wait 450
+expect-screen theme
+ui-check theme-first
+snap 06_houses
+tap 80 12
+wait 450
+expect-screen name_pet
+snap 07_name_kept
+tap 119 125
+wait 450
+tap 64 78
+wait 900
+expect-screen celebrate
+expect pet=Rome
+expect breed=2
+expect hasDog=1
+snap 08_welcome
+tap 80 80
+wait 450
+expect-screen home
+snap 09_home
+# a restart keeps the kind
+wait 6000
+reboot
+wait 450
+tap 64 106
+wait 450
+tap 40 36
+wait 2400
+expect-screen home
+expect pet=Rome
+expect breed=2
+sheet first_pup
+# the next child starts from the Golden pup, not from the last kennel shown
+tap 80 12
+wait 450
+profile Ann 6
+tap 40 36
+wait 2400
+tap 80 80
+wait 1000
+tap 80 80
+wait 1100
+tap 80 139
+wait 450
+tap 119 125
+wait 450
+tap 32 78
+wait 900
+expect-screen celebrate
+expect pet=Connor
+expect breed=0

@@ -245,7 +245,7 @@ class Game final : public App {
   void updateFarm(); void drawFarm();
   bool farmBringBack() const { return !farmVisit_ && pet::canBringBack(save_); }   // never on a visit
   void bringDogBack(); void drawBringBack(const ui::Box& b, bool picture);
-  void updateShelter(); void drawShelter(); void adoptShelterPup();
+  void updateShelter(); void drawShelter(); void adoptShelterPup(); bool pickOpen() const;
   void updateWall(); void drawWall();
   void fillNames(const char* src, char* out, size_t cap) const;
   void payRound();   // the round's points into stars, at its end (os/api/skills.h)
