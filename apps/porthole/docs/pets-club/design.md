@@ -8,8 +8,8 @@ and the dog is the reason to come back. Learning rules: `docs/design/learning-pr
 
 - **It never dies, runs away or starts over.** There used to be a hidden long press that erased the pup. A young player
   found it with two ordinary holds, so it is gone, and only deleting the profile clears a dog.
-- **The first pup is chosen too**, on the shelter's own page, which opens on the Golden pup for everyone. Its Pick me! sits
-  where the parcel said tap, so it waits a second before it takes a press.
+- **The first pup is chosen too**, on the shelter's own page, which opens on the pup tapped in the parcel, or else the
+  Golden one. Where one page's button covers the last one's, it takes presses there only after a second: children tap twice.
 - **A breed is only a look.** Stats, tricks and growth are the same, so there is no wrong choice.
 - **It moves in drawn frames**, each with its own hold, because a sliding still picture did not read as alive.
 

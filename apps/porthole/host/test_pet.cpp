@@ -482,27 +482,35 @@ static void enterAt(Game& g, const Save& s, uint32_t t) {
   g.enter({&kid, &kid, &slot, 1, t, 0}); g.update(t, 2000, Input{});
 }
 // A first pup: the parcel, the kennels (from the Golden pup for everyone), its name, the house. Every kind comes home.
-static void toFirstKennel(Game& g, Finger& f) {
+static void toFirstKennel(Game& g, Finger& f, int x = 80, int y = 136) {
   static const Profile kid = {0, "Sam", 0, 8, 0}; static const SaveSlot none = {nullptr, 0};
   f.ms = 0; g.enter({&kid, &kid, &none, 1, day0, 0});
   f.hold(false, 0, 0, 2000); f.tap(80, 80); f.hold(false, 0, 0, 1000); assert(!strcmp(g.screenName(), "intro"));
-  f.tap(80, 136); assert(!strcmp(g.screenName(), "shelter"));
+  f.tap(x, y); assert(!strcmp(g.screenName(), "shelter"));
 }
 static void firstPupIsChosen() {
   static Game g; Finger f{g, day0}; f.draw = true;
   for (int b = 0; b < NUM_BREEDS; b++) {
     toFirstKennel(g, f);
     f.tap(80, 136); assert(!strcmp(g.screenName(), "shelter"));   // the parcel's second tap picks nobody
-    f.hold(false, 0, 0, 600);
+    f.hold(false, 0, 0, 1000);
     for (int i = 0; i < b; i++) f.tap(134, 80);
     f.tap(80, 139); assert(!strcmp(g.screenName(), "name_pet"));
+    f.tap(92, 132);   // Pick me! tapped twice: no letter goes
     f.tap(119, 125); assert(!strcmp(g.screenName(), "theme"));
     f.tap(64, 78); assert(!strcmp(g.screenName(), "celebrate"));
     const Save s = taken(g);
     assert(s.hasDog && s.breed == b && s.theme == 1 && !strcmp(s.petName, SHELTER_NAMES[b]));
   }
-  toFirstKennel(g, f); f.hold(false, 0, 0, 600); f.tap(134, 80); f.tap(80, 139);
+  const struct { int x; const char* name; } lineup[] = {{56, "Boxy"}, {80, "Connor"}, {104, "Romeo"}};   // the pup tapped in the parcel is on show
+  for (const auto& l : lineup) {
+    toFirstKennel(g, f, l.x, 80); f.tap(134, 80); f.tap(26, 80); f.tap(80, 139); f.tap(119, 125); f.tap(64, 78);
+    assert(!strcmp(taken(g).petName, l.name));
+  }
+  toFirstKennel(g, f); f.hold(false, 0, 0, 1000); f.tap(134, 80); f.tap(80, 139);
   f.tap(80, 12); assert(!strcmp(g.screenName(), "shelter"));      // back from the name: the kennels
+  f.tap(80, 12); assert(!strcmp(g.screenName(), "shelter") && !g.wantsHome());                          // tapped twice: still there
+  f.hold(false, 0, 0, 1000);
   f.tap(80, 12); assert(g.wantsHome());                           // and from there the launcher, nobody adopted
   const void* d; size_t n; assert(!g.takeSave(&d, &n, true));
 }

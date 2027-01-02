@@ -21,6 +21,7 @@ enum Sound : uint8_t { SND_NONE = 0, SND_TAP, SND_YIP, SND_HAPPY, SND_SAD, SND_C
 
 // The parrot's swing in the room, between the door and the window: 2 px clear of the door's, the left stat pips' and
 // the Farm friends frames' hotspots under it (game.cpp WALL).
+inline bool tapBoxAt(int x, int y, const ui::Box& b) { return x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h; }
 inline bool tapBox(const Input& in, const ui::Box& b) { return in.tapIn(b.x, b.y, b.w, b.h); }
 constexpr ui::Box PARROT_SWING = {41, 37, 25, 22};
 
@@ -65,6 +66,7 @@ class Game final : public App {
   Profile kids_[MAX_PROFILES] = {}; Save kidSaves_[MAX_PROFILES]; bool kidHas_[MAX_PROFILES] = {}; int nKids_ = 0, self_ = 0;
   bool dirty_ = false, urgent_ = false, haveSave_ = false, wantsHome_ = false;
   bool demo_ = false;   // AppEnter::demo: a guest gets a pup at once, no parcel, naming or house
+  ui::Box under_{};      // goOver: where the last page's button was
   ui::FreshGate gate_;   // every screen change ignores touches for a moment (os/api/ui.h)
   int wordCols_ = 3;
   uint32_t now_ = 0, ms_ = 0, screenMs_ = 0, pressMs_ = 0, lastTickSec_ = 0;   // pressMs_: when the current (or last) press began
@@ -245,7 +247,7 @@ class Game final : public App {
   void updateFarm(); void drawFarm();
   bool farmBringBack() const { return !farmVisit_ && pet::canBringBack(save_); }   // never on a visit
   void bringDogBack(); void drawBringBack(const ui::Box& b, bool picture);
-  void updateShelter(); void drawShelter(); void adoptShelterPup(); bool pickOpen() const;
+  void updateShelter(); void drawShelter(); void adoptShelterPup();
   void updateWall(); void drawWall();
   void fillNames(const char* src, char* out, size_t cap) const;
   void payRound();   // the round's points into stars, at its end (os/api/skills.h)
@@ -295,6 +297,7 @@ class Game final : public App {
   void parrotDebug() const; bool parrotDebugCmd(const char* cmd);
   void enterHouse();
   void finishAdoption();
+  void goOver(Screen s, const ui::Box& under);
   int tileX(int i) const { return (wordCols_ == 3 ? 41 : 28) + (i % wordCols_) * 26; }
   int tileY(int i) const { return (wordCols_ == 3 ? 66 : 60) + (i / wordCols_) * 26; }
   const struct Book& curBook() const;

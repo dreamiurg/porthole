@@ -15,6 +15,8 @@ wait 600
 expect-screen shelter
 ui-check shelter-first
 snap 02_kennel_connor
+# and a tap on Pick me! counts once the page has shown a second
+wait 1000
 # the house leaves for the launcher from the kennels, however long it is pressed; coming back starts at the parcel
 tap 134 80
 down 80 12
@@ -30,9 +32,17 @@ wait 1000
 tap 80 80
 wait 1100
 expect-screen shelter
-# the Husky, two kennels on from the Golden pup that is always first
-tap 134 80
-tap 134 80
+tap 80 12
+wait 450
+expect-screen launcher
+# the Husky, tapped in the parcel's line of pups: his kennel is the one that opens
+tap 40 36
+wait 2400
+tap 80 80
+wait 1000
+tap 104 80
+wait 1100
+expect-screen shelter
 wait 100
 snap 03_kennel_romeo
 tap 80 139
@@ -40,6 +50,9 @@ wait 450
 expect-screen name_pet
 ui-check name_pet-first
 snap 04_name_romeo
+# Pick me! tapped twice leaves the name alone
+tap 92 132
+wait 1100
 # back: the same kennel
 tap 80 12
 wait 1100
@@ -84,7 +97,7 @@ expect-screen home
 expect pet=Rome
 expect breed=2
 sheet first_pup
-# the next child starts from the Golden pup, not from the last kennel shown
+# the next child, tapping beside the pups, starts from the Golden one
 tap 80 12
 wait 450
 profile Ann 6
@@ -92,7 +105,7 @@ tap 40 36
 wait 2400
 tap 80 80
 wait 1000
-tap 80 80
+tap 80 136
 wait 1100
 tap 80 139
 wait 450
