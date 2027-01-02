@@ -77,7 +77,7 @@ static void drawHouseIcon(int cx, int groundY, int w, const Theme& th, bool lit)
   int h = w * 7 / 8, top = groundY - h;
   rect(cx - w / 2, top, w, h, th.wall); frame(cx - w / 2, top, w, h, C_DKBROWN);
   int rh = w / 2 + 2;
-  for (int r = 0; r < rh; r++) hline(cx - w / 2 - 3 + r * (w + 6) / (2 * rh), top - rh + r, (w + 6) - 2 * (r * (w + 6) / (2 * rh)), th.roof);
+  for (int r = 0; r < rh; r++) hline(cx - w / 2 - 3 + r * (w + 6) / (2 * rh), top - 1 - r, (w + 6) - 2 * (r * (w + 6) / (2 * rh)), th.roof);
   int dw = w / 4; rect(cx - dw / 2, groundY - h / 2, dw, h / 2, C_DKWOOD); pixel(cx + dw / 2 - 2, groundY - h / 4, C_GOLD);
   int ww = w / 4; rect(cx + w / 2 - ww - 3, top + 4, ww, ww, lit ? C_YELLOW : C_SKY); frame(cx + w / 2 - ww - 3, top + 4, ww, ww, C_DKWOOD);
 }
@@ -1940,7 +1940,7 @@ void Game::drawShelter() {
   textCentered(80, 27, "Pick a pup!", C_NAVY);
   for (int r = 0; r < 12; r++) hline(80 - 8 - r * 3, 37 + r, 16 + r * 6, C_RED);   // the kennel's roof
   rect(46, 49, 68, 48, C_WOOD); frame(46, 49, 68, 48, C_DKWOOD);
-  roundRect(55, 56, 50, 41, C_DKBROWN);                                             // the doorway
+  roundRect(55, 56, 50, 41, C_SKY);   // the doorway: as in the pups' framed pictures, no pup's outline or legs are lost in it
   blitScaled(DOG_FRAMES[shelterSel_][SZ_PUP][dogcycle::rest(ms_)], 56, 61, 2);
   ui::panel({38, 99, 84, 22}, C_WHITE, C_DKBROWN);
   textCentered(80, 101, SHELTER_NAMES[shelterSel_], C_PLUM); textCentered(80, 111, BREED_NAMES[shelterSel_], C_DKGRAY);
