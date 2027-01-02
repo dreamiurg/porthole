@@ -510,7 +510,9 @@ static void firstPupIsChosen() {
   toFirstKennel(g, f); f.hold(false, 0, 0, 1000); f.tap(134, 80); f.tap(80, 139);
   f.tap(80, 12); assert(!strcmp(g.screenName(), "shelter"));      // back from the name: the kennels
   f.tap(80, 12); assert(!strcmp(g.screenName(), "shelter") && !g.wantsHome());                          // tapped twice: still there
-  f.hold(false, 0, 0, 1000);
+  f.ms += 30u * 86400000u; f.tap(80, 139); assert(!strcmp(g.screenName(), "name_pet"));   // a page left open for a month still answers
+  f.tap(119, 125); f.hold(false, 0, 0, 1000); f.tap(80, 12); f.tap(80, 12); assert(!strcmp(g.screenName(), "name_pet"));
+  f.hold(false, 0, 0, 1000); f.tap(80, 12); f.hold(false, 0, 0, 1000);
   f.tap(80, 12); assert(g.wantsHome());                           // and from there the launcher, nobody adopted
   const void* d; size_t n; assert(!g.takeSave(&d, &n, true));
 }

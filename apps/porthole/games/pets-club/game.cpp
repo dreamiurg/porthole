@@ -381,7 +381,8 @@ void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
   now_ = nowSec; ms_ = ms; in_ = in;
   gate_.filter(in_, ms_);
   if (in_.pressed) pressMs_ = ms_;
-  if (!pressedAfter(1000) && tapBoxAt(in_.downX, in_.downY, under_)) in_.down = in_.pressed = in_.released = in_.tap = in_.longPress = false;
+  if (in_.pressed && ms_ - screenMs_ >= 1000) under_ = {};
+  if (tapBoxAt(in_.downX, in_.downY, under_)) in_.down = in_.pressed = in_.released = in_.tap = in_.longPress = false;
   // The home screen's deadlines outlive a visit, and millis() wraps every 49.7 days: one stranded just under the wrap
   // stopped the dog's wandering and the window's visitors until a restart. None is set more than 65 s ahead.
   uint32_t* const timers[] = {&nextIdleMs_, &nextEventMs_, &dogActUntil_, &eventUntil_};
@@ -463,6 +464,7 @@ void Game::drawSplash() {
 
 // ---------------------------------------------------------------- intro (adoption)
 static const ui::Box PICK_BTN = {48, 128, 64, 22};   // the kennels' Pick me!
+static const ui::Box BACK_BOX = {64, -4, 32, 32};    // around ui::back's circle
 // The parcel's three pups, side by side: a tap on one opens the kennels on it, a tap anywhere else on the Golden pup.
 static const uint8_t LINEUP[] = {BR_DALMATIAN, BR_GOLDEN, BR_HUSKY};
 static const int LINEUP_X = 44, LINEUP_STEP = 24;
@@ -502,7 +504,7 @@ void Game::drawIntro() {
 void Game::setNameBuf(const char* name) { utf8::copy(nameBuf_, sizeof nameBuf_, name, ui::NAME_LEN); nameLen_ = (int)strlen(nameBuf_); }
 void Game::updateNamePet() {
   if (namingParrot_) { nameParrot(); return; }
-  if (backButton()) { goOver(SC_SHELTER, {64, -4, 32, 32}); return; }   // the way out sits where Back was
+  if (backButton()) { goOver(SC_SHELTER, BACK_BOX); return; }   // the way out sits where Back was
   if (in_.tapInCircle(123, 28, 12)) {                  // random name (hit circle ends 0.5 px inside the bezel)
     setNameBuf(PET_NAME_IDEAS[pet::rnd(save_) % 9]);
     return;
@@ -2088,7 +2090,7 @@ void Game::drawStreetHouse(int i, bool night) {   // the house, its pup by the d
 
 // ---------------------------------------------------------------- house colors
 void Game::updateTheme() {
-  if (backButton()) { go(SC_NAME_PET); return; }
+  if (backButton()) { goOver(SC_NAME_PET, BACK_BOX); return; }
   for (int i = 0; i < 4; i++) if (in_.tapIn(17 + i * 32, 56, 30, 44)) {
       save_.theme = (uint8_t)i; finishAdoption();
       char b[48]; snprintf(b, sizeof b, "%s and %s, best friends.", save_.kidName, save_.petName);
